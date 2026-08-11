@@ -4,7 +4,7 @@
  * 表示言語。UI 辞書（`src/i18n`）とアイテム名の辞書（`public/data/spa/i18n`）の両方を切り替える。
  * 追加する時は `LOCALE_FILES`（dataset.ts）と `src/i18n` の辞書を揃える。
  */
-export type Lang = 'ja' | 'en';
+export type Lang = 'ja' | 'en' | 'ko' | 'zh';
 
 export type EffectKey = 'speed' | 'productivity' | 'consumption' | 'pollution' | 'quality';
 

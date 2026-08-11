@@ -1,6 +1,7 @@
 import type { Dataset } from '../lib/dataset';
 import type { Config } from '../lib/calc';
 import type { DisplayRate } from '../lib/logistics';
+import type { Lang } from '../lib/types';
 import { beltThroughput, fmt, inserterThroughput } from '../lib/logistics';
 import { LANGS, LANG_LABEL, useLang, useT } from '../i18n';
 import { Icon } from './ItemIcon';
@@ -33,13 +34,17 @@ export function SettingsPanel({ d, cfg, set, rate, setRate, onPreset, onReset }:
       <h2 className="mb-3 text-sm text-accent">{t.settings.heading}</h2>
 
       <Field label={t.settings.langField}>
-        <Row>
+        <select
+          className="w-full"
+          value={lang}
+          onChange={(e) => setLang(e.target.value as Lang)}
+        >
           {LANGS.map((l) => (
-            <Btn key={l} small type="button" active={lang === l} onClick={() => setLang(l)}>
+            <option key={l} value={l}>
               {LANG_LABEL[l]}
-            </Btn>
+            </option>
           ))}
-        </Row>
+        </select>
       </Field>
 
       <Field label={t.settings.presetField}>

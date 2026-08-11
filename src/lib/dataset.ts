@@ -95,6 +95,8 @@ function scoreRecipe(r: RecipeJson, itemId: string): number {
 const LOCALE_FILES: Record<Lang, string[]> = {
   ja: ['ja.json', 'ja-extra.json'],
   en: [],
+  ko: ['ko.json'],
+  zh: ['zh.json'],
 };
 
 export async function loadDataset(lang: Lang = 'ja', base = './data/spa'): Promise<Dataset> {

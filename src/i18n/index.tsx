@@ -4,6 +4,8 @@ import type { Lang } from '../lib/types';
 import type { Dict } from './ja';
 import { en } from './en';
 import { ja } from './ja';
+import { ko } from './ko';
+import { zh } from './zh';
 
 /**
  * 表示言語と辞書を配る。UI 側は `useT()`（辞書）と `useLang()`（切替）しか見ないので、
@@ -11,10 +13,15 @@ import { ja } from './ja';
  * アイテム名は `loadDataset(lang)` の側で切り替わる。
  */
 
-const DICTS: Record<Lang, Dict> = { ja, en };
+const DICTS: Record<Lang, Dict> = { ja, en, ko, zh };
 
 /** 言語の呼び名は自称で出す（どの言語で表示していても読めるようにするため翻訳しない） */
-export const LANG_LABEL: Record<Lang, string> = { ja: '日本語', en: 'English' };
+export const LANG_LABEL: Record<Lang, string> = {
+  ja: '日本語',
+  en: 'English',
+  ko: '한국어',
+  zh: '简体中文',
+};
 
 export const LANGS = Object.keys(DICTS) as Lang[];
 

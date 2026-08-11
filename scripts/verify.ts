@@ -466,11 +466,36 @@ console.log('\n--- UI 文言の直書き ---');
     .map((f) => path.relative(root, f));
   is('src に日本語の直書きが残っていない（コメントと src/i18n を除く）', offenders.join(', '), '');
 
-  // 辞書のキーの網羅は型が見るが、「キーはあるが訳が日本語のまま」は型では捕まらない
-  const untranslated = ['en.ts'].filter((f) =>
-    JAPANESE.test(stripComments(fs.readFileSync(path.join(I18N_DIR, f), 'utf8'))),
-  );
+  /*
+   * 辞書のキーの網羅は型が見るが、「キーはあるが訳が日本語のまま」は型では捕まらない。
+   * 禁止する字種は言語ごとに違う。中国語は漢字を日本語と共有するので、かな（とハングル）
+   * だけを見る＝漢字だけで書かれた日本語の残りは捕まえられない。
+   */
+  const FORBIDDEN: Record<string, RegExp> = {
+    'en.ts': /[぀-ヿ㐀-鿿가-힣]/, // かな・漢字・ハングル
+    'ko.ts': /[぀-ヿ]/, // かな
+    'zh.ts': /[぀-ヿ가-힣]/, // かな・ハングル
+  };
+  const untranslated = Object.entries(FORBIDDEN)
+    .filter(([f, re]) => re.test(stripComments(fs.readFileSync(path.join(I18N_DIR, f), 'utf8'))))
+    .map(([f]) => f);
   is('日本語以外の辞書に未翻訳が残っていない', untranslated.join(', '), '');
+}
+
+console.log('\n--- 言語ごとのアイテム名 ---');
+{
+  // loadDataset(lang) の配線（LOCALE_FILES・ファイルの実在・重ね順）をまとめて見る
+  const expected: [string, string, string][] = [
+    ['ja', '鉄板', ' 発展的な石油加工'],
+    ['en', 'Iron plate', 'Advanced oil processing'],
+    ['ko', '철 판', '고급 원유 처리'],
+    ['zh', '铁板', '高等原油处理'],
+  ];
+  for (const [lang, item, recipe] of expected) {
+    const ds = await loadDataset(lang as Parameters<typeof loadDataset>[0]);
+    is(`${lang}: iron-plate`, ds.itemName('iron-plate'), item);
+    is(`${lang}: advanced-oil-processing`, ds.recipeName('advanced-oil-processing'), recipe);
+  }
 }
 
 console.log(`\n結果: ${pass} 件成功 / ${fail} 件失敗`);
