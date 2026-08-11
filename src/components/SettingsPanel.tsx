@@ -1,8 +1,9 @@
 import type { Dataset } from '../lib/dataset';
 import type { Config } from '../lib/calc';
 import type { DisplayRate } from '../lib/logistics';
+import type { Lang } from '../lib/types';
 import { beltThroughput, fmt, inserterThroughput } from '../lib/logistics';
-import { useT } from '../i18n';
+import { LANGS, LANG_LABEL, useLang, useT } from '../i18n';
 import { Icon } from './ItemIcon';
 import { Btn, Chip, Field, Hint, IconBtn, Row, Sub, Unit } from './ui';
 
@@ -21,6 +22,7 @@ const sel = 'min-w-0 flex-[1_1_130px]';
 
 export function SettingsPanel({ d, cfg, set, rate, setRate, onPreset, onReset }: Props) {
   const t = useT();
+  const { lang, setLang } = useLang();
   const usablePresets = d.presets.filter(
     (p) => !(p.machineRank ?? []).some((m) => m.includes('(')),
   );
@@ -30,6 +32,20 @@ export function SettingsPanel({ d, cfg, set, rate, setRate, onPreset, onReset }:
   return (
     <div>
       <h2 className="mb-3 text-sm text-accent">{t.settings.heading}</h2>
+
+      <Field label={t.settings.langField}>
+        <select
+          className="w-full"
+          value={lang}
+          onChange={(e) => setLang(e.target.value as Lang)}
+        >
+          {LANGS.map((l) => (
+            <option key={l} value={l}>
+              {LANG_LABEL[l]}
+            </option>
+          ))}
+        </select>
+      </Field>
 
       <Field label={t.settings.presetField}>
         <Row>
@@ -151,7 +167,7 @@ export function SettingsPanel({ d, cfg, set, rate, setRate, onPreset, onReset }:
             value={cfg.beaconCount}
             onChange={(e) => set({ beaconCount: Math.max(0, Number(e.target.value)) })}
           />
-          <Unit>{t.common.unitMachines}</Unit>
+          <Unit>{t.common.unitBeacons(cfg.beaconCount)}</Unit>
         </Row>
         {cfg.beaconCount > 0 && (
           <Hint>{t.settings.beaconDecay(cfg.beaconCount, fmt(beaconScale * 100))}</Hint>

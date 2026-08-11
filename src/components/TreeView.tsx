@@ -112,7 +112,7 @@ function Row_({ d, node, index, cfg, set, rate }: Props) {
           >
             <Icon d={d} item={adj.machineId} size={22} />
             <b className="text-ok">{fmt(machines)}</b>
-            <Sub>{t.common.unitMachines}</Sub>
+            <Sub>{t.common.unitMachines(machines)}</Sub>
           </span>
         ) : (
           <span className="min-w-[110px] text-xs text-warn">{t.tree.statusLabel(node.status)}</span>
@@ -125,7 +125,7 @@ function Row_({ d, node, index, cfg, set, rate }: Props) {
           >
             <Icon d={d} item={cfg.beltId} size={18} />
             {fmt(belts)}
-            <Sub>{t.common.unitBelts}</Sub>
+            <Sub>{t.common.unitBelts(belts)}</Sub>
           </span>
         )}
         {inserters != null && (
@@ -135,7 +135,7 @@ function Row_({ d, node, index, cfg, set, rate }: Props) {
           >
             <Icon d={d} item={cfg.inserterId} size={18} />
             {fmt(inserters)}
-            <Sub>{t.common.unitMachines}</Sub>
+            <Sub>{t.common.unitInserters(inserters)}</Sub>
           </span>
         )}
         {fluid && <span className="min-w-[74px] text-xs text-info">{t.common.fluid}</span>}
