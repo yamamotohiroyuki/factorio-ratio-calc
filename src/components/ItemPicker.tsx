@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Dataset } from '../lib/dataset';
+import { useT } from '../i18n';
 import { Icon } from './ItemIcon';
 
 interface Props {
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export function ItemPicker({ d, value, onChange, filter, placeholder }: Props) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
   const box = useRef<HTMLDivElement>(null);
@@ -58,7 +60,7 @@ export function ItemPicker({ d, value, onChange, filter, placeholder }: Props) {
             autoFocus
             className="mb-1.5 w-full"
             value={q}
-            placeholder={placeholder ?? 'アイテム名で検索（日本語 / 英語 / ID）'}
+            placeholder={placeholder ?? t.picker.searchPlaceholder}
             onChange={(e) => setQ(e.target.value)}
           />
           <div className="grid max-h-[340px] grid-cols-2 gap-0.5 overflow-y-auto">
@@ -80,7 +82,7 @@ export function ItemPicker({ d, value, onChange, filter, placeholder }: Props) {
               </button>
             ))}
             {candidates.length === 0 && (
-              <div className="col-span-full p-2.5 text-muted">見つかりません</div>
+              <div className="col-span-full p-2.5 text-muted">{t.picker.notFound}</div>
             )}
           </div>
         </div>

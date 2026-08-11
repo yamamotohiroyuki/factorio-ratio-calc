@@ -25,7 +25,7 @@ npm run dev      # http://localhost:5180 が開きます
 ```bash
 npm run build    # 型チェック + 本番ビルド（dist/）
 npm run preview  # ビルド結果をローカル配信
-npm run verify   # 計算エンジン・ブループリント・リリース採番を検算（86 項目）
+npm run verify   # 計算エンジン・ブループリント・リリース採番を検算（98 項目）
 ```
 
 ## 機能

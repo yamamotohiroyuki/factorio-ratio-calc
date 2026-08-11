@@ -7,6 +7,7 @@ import {
 } from '../lib/blueprint';
 import type { Totals } from '../lib/calc';
 import type { Dataset } from '../lib/dataset';
+import { useT } from '../i18n';
 import { Btn, Card, Hint, Row, Sub } from './ui';
 
 interface Props {
@@ -19,6 +20,7 @@ interface Props {
 }
 
 export function BlueprintCard({ d, totals, label, iconItemId }: Props) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
   /** クリップボードが使えなかったときの手動コピー用 */
   const [manual, setManual] = useState('');
@@ -41,57 +43,31 @@ export function BlueprintCard({ d, totals, label, iconItemId }: Props) {
   };
 
   return (
-    <Card title="ブループリント">
+    <Card title={t.blueprint.card}>
       <Row>
         <Btn onClick={copy} disabled={empty || tooMany}>
-          {copied ? 'コピーしました' : 'ブループリントをコピー'}
+          {copied ? t.blueprint.copied : t.blueprint.copy}
         </Btn>
-        {!empty && (
-          <Sub>
-            機械 {plan.entityCount} 台 / レシピ {plan.groups.length} 種
-          </Sub>
-        )}
+        {!empty && <Sub>{t.blueprint.counts(plan.entityCount, plan.groups.length)}</Sub>}
       </Row>
 
-      {empty && <Hint>ブループリントにできる機械がありません。</Hint>}
-      {tooMany && (
-        <Hint>
-          機械が {plan.entityCount} 台で上限 {MAX_BLUEPRINT_ENTITIES} 台を超えるため生成しません。
-          目標レートを下げるか、量産済みのアイテムを「ここで打ち切る」で原料扱いにしてください。
-        </Hint>
-      )}
+      {empty && <Hint>{t.blueprint.empty}</Hint>}
+      {tooMany && <Hint>{t.blueprint.tooMany(plan.entityCount, MAX_BLUEPRINT_ENTITIES)}</Hint>}
 
       {!empty && !tooMany && (
         <>
-          <Hint>
-            必要台数の機械をレシピごとに並べたものです。ベルト・パイプ・インサータ・電柱は含みません。
-            台数比は正しいですが、効率を最適化した配置ではありません。
-          </Hint>
-          {plan.beacons > 0 && (
-            <Hint>
-              ビーコン {plan.beacons} 台は含まれません。範囲3の隣接が効果を左右するため、
-              並べただけのビーコンは一台も効果を持たず、貼った実物は計算した台数比の性能を出しません。
-            </Hint>
-          )}
+          <Hint>{t.blueprint.layoutHint}</Hint>
+          {plan.beacons > 0 && <Hint>{t.blueprint.beaconHint(plan.beacons)}</Hint>}
           {plan.excludedMachines > 0 && (
-            <Hint>
-              採掘機・汲み上げ機 {plan.excludedMachines} 台は含まれません。
-              資源パッチや水辺の上でしか成立しないためです。
-            </Hint>
+            <Hint>{t.blueprint.excludedHint(plan.excludedMachines)}</Hint>
           )}
-          {plan.hasRecipelessMachine && (
-            <Hint>
-              炉・リサイクラーなど入力からレシピが決まる機械には、レシピを設定していません。
-            </Hint>
-          )}
+          {plan.hasRecipelessMachine && <Hint>{t.blueprint.recipelessHint}</Hint>}
         </>
       )}
 
       {manual && (
         <>
-          <Hint>
-            クリップボードに書き込めませんでした。下の文字列を選択してコピーしてください。
-          </Hint>
+          <Hint>{t.blueprint.manualCopy}</Hint>
           <textarea
             readOnly
             value={manual}

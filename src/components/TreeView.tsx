@@ -1,15 +1,10 @@
 import { useState } from 'react';
-import type { Config, GlobalIndex, NodeStatus, TreeNode } from '../lib/calc';
+import type { Config, GlobalIndex, Note, NodeStatus, TreeNode } from '../lib/calc';
 import type { Dataset } from '../lib/dataset';
 import type { DisplayRate } from '../lib/logistics';
-import {
-  RATE_LABEL,
-  beltThroughput,
-  fmt,
-  fmtPower,
-  inserterThroughput,
-  isFluid,
-} from '../lib/logistics';
+import { beltThroughput, fmt, fmtPower, inserterThroughput, isFluid } from '../lib/logistics';
+import type { Dict } from '../i18n';
+import { useT } from '../i18n';
 import { Icon } from './ItemIcon';
 import { Btn, Row, Sub, Unit, cx } from './ui';
 
@@ -23,15 +18,17 @@ interface Props {
   rate: DisplayRate;
 }
 
-const STATUS_LABEL: Partial<Record<NodeStatus, string>> = {
-  raw: '原料',
-  cycle: '循環のため打ち切り（原料扱い）',
-  depth: '深さ上限で打ち切り',
-  'no-recipe': 'レシピ不明',
-  'no-machine': '生産機械が定義されていません',
-};
-
 const CUT_OFF: NodeStatus[] = ['raw', 'cycle', 'depth'];
+
+/** 計算層の警告コードを表示文字列にする。code を増やすとここが網羅漏れで落ちる */
+function noteText(t: Dict, d: Dataset, note: Note): string {
+  switch (note.code) {
+    case 'moduleIneffective':
+      return t.note.moduleIneffective(d.itemName(note.moduleId));
+    case 'burnerMachine':
+      return t.note.burnerMachine;
+  }
+}
 
 export function TreeView(props: Props) {
   return (
@@ -42,6 +39,7 @@ export function TreeView(props: Props) {
 }
 
 function Row_({ d, node, index, cfg, set, rate }: Props) {
+  const t = useT();
   // 既出の行は同じ数字が並ぶだけなので初期状態では畳む（手動では開ける）
   const [open, setOpen] = useState(!node.duplicate && node.depth < 3);
   const [editing, setEditing] = useState(false);
@@ -96,15 +94,15 @@ function Row_({ d, node, index, cfg, set, rate }: Props) {
         {node.duplicate && node.status === 'ok' && (
           <span
             className="flex-none rounded-[10px] border border-line px-1.5 py-px text-[10px] text-muted"
-            title="このアイテムはツリー内で既に出ています。数字は系全体の総量なので初回の行と同じです。"
+            title={t.tree.duplicateTitle}
           >
-            既出
+            {t.tree.duplicate}
           </span>
         )}
 
         <span className="min-w-[92px] text-right font-bold text-info tabular-nums">
           {fmt(displayRate)}
-          <Unit>{RATE_LABEL[rate]}</Unit>
+          <Unit>{t.common.rateUnit[rate]}</Unit>
         </span>
 
         {adj?.machineId && machines != null ? (
@@ -114,35 +112,33 @@ function Row_({ d, node, index, cfg, set, rate }: Props) {
           >
             <Icon d={d} item={adj.machineId} size={22} />
             <b className="text-ok">{fmt(machines)}</b>
-            <Sub>台</Sub>
+            <Sub>{t.common.unitMachines}</Sub>
           </span>
         ) : (
-          <span className="min-w-[110px] text-xs text-warn">
-            {STATUS_LABEL[node.status] ?? ''}
-          </span>
+          <span className="min-w-[110px] text-xs text-warn">{t.tree.statusLabel(node.status)}</span>
         )}
 
         {belts != null && (
           <span
             className="inline-flex min-w-[74px] items-center gap-[3px] text-xs text-muted tabular-nums"
-            title={`${d.itemName(cfg.beltId)} 換算`}
+            title={t.tree.conversionTitle(d.itemName(cfg.beltId))}
           >
             <Icon d={d} item={cfg.beltId} size={18} />
             {fmt(belts)}
-            <Sub>本</Sub>
+            <Sub>{t.common.unitBelts}</Sub>
           </span>
         )}
         {inserters != null && (
           <span
             className="inline-flex min-w-[74px] items-center gap-[3px] text-xs text-muted tabular-nums"
-            title={`${d.itemName(cfg.inserterId)} 換算`}
+            title={t.tree.conversionTitle(d.itemName(cfg.inserterId))}
           >
             <Icon d={d} item={cfg.inserterId} size={18} />
             {fmt(inserters)}
-            <Sub>台</Sub>
+            <Sub>{t.common.unitMachines}</Sub>
           </span>
         )}
-        {fluid && <span className="min-w-[74px] text-xs text-info">流体</span>}
+        {fluid && <span className="min-w-[74px] text-xs text-info">{t.common.fluid}</span>}
 
         <button
           type="button"
@@ -158,12 +154,12 @@ function Row_({ d, node, index, cfg, set, rate }: Props) {
           className="flex flex-wrap items-center gap-2 pb-1 text-[11px] text-muted"
           style={{ paddingLeft: indent + 48 }}
         >
-          副産物:
+          {t.tree.byproducts}
           {byproducts.map((b) => (
             <span key={b.itemId} className="inline-flex items-center gap-[3px]">
               <Icon d={d} item={b.itemId} size={16} />
               {d.itemName(b.itemId)} {fmt(b.rate * rate)}
-              {RATE_LABEL[rate]}
+              {t.common.rateUnit[rate]}
             </span>
           ))}
         </div>
@@ -171,11 +167,11 @@ function Row_({ d, node, index, cfg, set, rate }: Props) {
 
       {adj?.notes.map((n) => (
         <div
-          key={n}
+          key={n.code}
           className="pb-1 text-[11px] text-warn"
           style={{ paddingLeft: indent + 48 }}
         >
-          ⚠ {n}
+          ⚠ {noteText(t, d, n)}
         </div>
       ))}
 
@@ -185,7 +181,7 @@ function Row_({ d, node, index, cfg, set, rate }: Props) {
           style={{ marginLeft: indent + 48 }}
         >
           <Row>
-            <Sub>レシピ</Sub>
+            <Sub>{t.tree.recipe}</Sub>
             <select
               value={node.recipeId ?? ''}
               onChange={(e) =>
@@ -194,7 +190,7 @@ function Row_({ d, node, index, cfg, set, rate }: Props) {
             >
               {recipeCandidates.map((r) => (
                 <option key={r} value={r}>
-                  {d.recipeName(r)}（{r}）
+                  {t.tree.recipeOption(d.recipeName(r), r)}
                 </option>
               ))}
             </select>
@@ -203,7 +199,7 @@ function Row_({ d, node, index, cfg, set, rate }: Props) {
           {adj && (
             <>
               <Row>
-                <Sub>機械</Sub>
+                <Sub>{t.tree.machine}</Sub>
                 <select
                   value={adj.machineId ?? ''}
                   onChange={(e) => patchRecipe({ machineId: e.target.value })}
@@ -217,7 +213,7 @@ function Row_({ d, node, index, cfg, set, rate }: Props) {
               </Row>
 
               <Row>
-                <Sub>モジュール</Sub>
+                <Sub>{t.tree.module}</Sub>
                 <select
                   value={cfg.perRecipe[node.recipeId!]?.moduleId ?? '__global'}
                   onChange={(e) => {
@@ -225,15 +221,15 @@ function Row_({ d, node, index, cfg, set, rate }: Props) {
                     patchRecipe({ moduleId: v === '__global' ? undefined : v === '' ? null : v });
                   }}
                 >
-                  <option value="__global">共通設定に従う</option>
-                  <option value="">なし</option>
+                  <option value="__global">{t.tree.useGlobal}</option>
+                  <option value="">{t.common.none}</option>
                   {d.moduleIds.map((m) => (
                     <option key={m} value={m}>
                       {d.itemName(m)}
                     </option>
                   ))}
                 </select>
-                <Sub>ビーコン</Sub>
+                <Sub>{t.tree.beacon}</Sub>
                 <input
                   type="number"
                   min={0}
@@ -246,17 +242,21 @@ function Row_({ d, node, index, cfg, set, rate }: Props) {
 
               <Row className="gap-4 text-[11px] text-muted">
                 <span>
-                  速度 ×{fmt(adj.effects.speed)} / 生産性 ×{fmt(adj.effects.productivity)} / 電力 ×
-                  {fmt(adj.effects.consumption)}
+                  {t.tree.effects(
+                    fmt(adj.effects.speed),
+                    fmt(adj.effects.productivity),
+                    fmt(adj.effects.consumption),
+                  )}
                 </span>
                 <span>
-                  1台 = {fmt((adj.out[node.itemId] / adj.time) * rate)}
-                  {RATE_LABEL[rate]}
+                  {t.tree.perMachine(
+                    `${fmt((adj.out[node.itemId] / adj.time) * rate)}${t.common.rateUnit[rate]}`,
+                  )}
                 </span>
                 <span>
-                  電力 {fmtPower((machines ?? 0) * adj.usageKW)}
+                  {t.tree.power(fmtPower((machines ?? 0) * adj.usageKW))}
                   {adj.beaconKW > 0 &&
-                    ` + ビーコン ${fmtPower(Math.ceil(machines ?? 0) * adj.beaconKW)}`}
+                    t.tree.plusBeacon(fmtPower(Math.ceil(machines ?? 0) * adj.beaconKW))}
                 </span>
               </Row>
             </>
@@ -273,7 +273,7 @@ function Row_({ d, node, index, cfg, set, rate }: Props) {
                 set({ raw: s });
               }}
             >
-              {cfg.raw.has(node.itemId) ? 'これ以降も展開する' : 'ここで打ち切る（原料扱い）'}
+              {cfg.raw.has(node.itemId) ? t.tree.expandAgain : t.tree.cutHere}
             </Btn>
             {cfg.itemRecipe[node.itemId] && (
               <Btn
@@ -285,7 +285,7 @@ function Row_({ d, node, index, cfg, set, rate }: Props) {
                   set({ itemRecipe: m });
                 }}
               >
-                レシピを既定に戻す
+                {t.tree.resetRecipe}
               </Btn>
             )}
           </Row>

@@ -408,5 +408,64 @@ console.log('\n--- リリースの採番 ---');
   );
 }
 
+console.log('\n--- UI 文言の直書き ---');
+{
+  /** ひらがな・カタカナ・漢字・全角記号 */
+  const JAPANESE = /[぀-ヿ㐀-鿿＀-￯]/;
+  const I18N_DIR = path.join(root, 'src', 'i18n');
+
+  /**
+   * コメントだけを落とす。文字列・テンプレート・JSX のテキストはそのまま残すので、
+   * 「日本語のコメントは可、表示される文言は不可」を1つの正規表現で判定できる。
+   */
+  function stripComments(src: string): string {
+    let out = '';
+    let quote: string | null = null;
+    let i = 0;
+    while (i < src.length) {
+      const c = src[i];
+      const next = src[i + 1];
+      if (quote) {
+        if (c === '\\') {
+          out += c + (next ?? '');
+          i += 2;
+          continue;
+        }
+        if (c === quote) quote = null;
+        out += c;
+        i++;
+        continue;
+      }
+      if (c === '/' && next === '/') {
+        while (i < src.length && src[i] !== '\n') i++;
+        continue;
+      }
+      if (c === '/' && next === '*') {
+        i += 2;
+        while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) i++;
+        i += 2;
+        continue;
+      }
+      if (c === '"' || c === "'" || c === '`') quote = c;
+      out += c;
+      i++;
+    }
+    return out;
+  }
+
+  function sourceFiles(dir: string): string[] {
+    return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) return p === I18N_DIR ? [] : sourceFiles(p);
+      return /\.tsx?$/.test(e.name) ? [p] : [];
+    });
+  }
+
+  const offenders = sourceFiles(path.join(root, 'src'))
+    .filter((f) => JAPANESE.test(stripComments(fs.readFileSync(f, 'utf8'))))
+    .map((f) => path.relative(root, f));
+  is('src に日本語の直書きが残っていない（コメントと src/i18n を除く）', offenders.join(', '), '');
+}
+
 console.log(`\n結果: ${pass} 件成功 / ${fail} 件失敗`);
 if (fail > 0) process.exit(1);

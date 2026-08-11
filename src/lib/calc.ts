@@ -66,8 +66,16 @@ export interface Adjusted {
   beaconKW: number;
   /** 機械1台あたりの公害(/s) */
   pollution: number;
-  notes: string[];
+  notes: Note[];
 }
+
+/**
+ * 計算層が返す警告。表示文字列ではなくコードと生データで持ち、翻訳は UI 層の責務にする（ADR-0005）。
+ * code を増やすと辞書側の網羅チェックがビルドで落ちる。
+ */
+export type Note =
+  | { code: 'moduleIneffective'; moduleId: string }
+  | { code: 'burnerMachine' };
 
 const MIN_FACTOR = 0.2;
 const MAX_PRODUCTIVITY = 4;
@@ -132,7 +140,7 @@ function moduleIsUseful(
 
 export function adjustRecipe(d: Dataset, recipeId: string, cfg: Config): Adjusted {
   const recipe = d.recipeRec[recipeId];
-  const notes: string[] = [];
+  const notes: Note[] = [];
   const machineId = chooseMachine(d, recipe, cfg);
   const machine = machineId ? d.machine(machineId) : undefined;
 
@@ -159,7 +167,7 @@ export function adjustRecipe(d: Dataset, recipeId: string, cfg: Config): Adjuste
   if (moduleCount < 0) moduleCount = slots;
   moduleCount = Math.max(0, Math.min(moduleCount, slots));
   if (moduleId && !moduleIsUseful(d, moduleId, recipe, machine)) {
-    notes.push(`${d.itemName(moduleId)}はこのレシピでは効果が無いため未装着`);
+    notes.push({ code: 'moduleIneffective', moduleId });
     moduleId = null;
     moduleCount = 0;
   }
@@ -233,8 +241,7 @@ export function adjustRecipe(d: Dataset, recipeId: string, cfg: Config): Adjuste
   const isElectric = machine?.type === 'electric';
   const usageKW = isElectric ? (machine?.usage ?? 0) * eff.consumption : 0;
   const drainKW = isElectric ? (machine?.drain ?? 0) : 0;
-  if (machine && !isElectric)
-    notes.push('燃料式（電力に計上しません）');
+  if (machine && !isElectric) notes.push({ code: 'burnerMachine' });
 
   const pollution = flags.has('infinite')
     ? 0
