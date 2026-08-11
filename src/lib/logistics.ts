@@ -31,13 +31,8 @@ function evalFraction(s: string): number {
 /** パイプ換算（1本あたりの目安スループット。参考値） */
 export const PIPE_THROUGHPUT = 1000; // units/s（短距離のポンプ無し目安）
 
+/** 表示レートの倍率（items/s に掛ける）。表記は UI 辞書の `common.rateUnit` が持つ */
 export type DisplayRate = 1 | 60 | 3600;
-
-export const RATE_LABEL: Record<DisplayRate, string> = {
-  1: '/秒',
-  60: '/分',
-  3600: '/時',
-};
 
 export function fmt(v: number, digits = 3): string {
   if (!isFinite(v)) return '∞';

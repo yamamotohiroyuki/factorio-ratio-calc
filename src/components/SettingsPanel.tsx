@@ -1,7 +1,8 @@
 import type { Dataset } from '../lib/dataset';
 import type { Config } from '../lib/calc';
 import type { DisplayRate } from '../lib/logistics';
-import { RATE_LABEL, beltThroughput, fmt, inserterThroughput } from '../lib/logistics';
+import { beltThroughput, fmt, inserterThroughput } from '../lib/logistics';
+import { useT } from '../i18n';
 import { Icon } from './ItemIcon';
 import { Btn, Chip, Field, Hint, IconBtn, Row, Sub, Unit } from './ui';
 
@@ -15,16 +16,11 @@ interface Props {
   onReset: () => void;
 }
 
-const PRESET_LABEL: Record<number, string> = {
-  0: '最小構成（組立機1 / 石炉）',
-  1: 'アップグレード（組立機3 / 電気炉）',
-  2: '終盤（鋳造所・電磁プラント等）',
-};
-
 /** サイドバー内の select は幅を詰めても崩れないようにする */
 const sel = 'min-w-0 flex-[1_1_130px]';
 
 export function SettingsPanel({ d, cfg, set, rate, setRate, onPreset, onReset }: Props) {
+  const t = useT();
   const usablePresets = d.presets.filter(
     (p) => !(p.machineRank ?? []).some((m) => m.includes('(')),
   );
@@ -33,19 +29,19 @@ export function SettingsPanel({ d, cfg, set, rate, setRate, onPreset, onReset }:
 
   return (
     <div>
-      <h2 className="mb-3 text-sm text-accent">設定</h2>
+      <h2 className="mb-3 text-sm text-accent">{t.settings.heading}</h2>
 
-      <Field label="機械プリセット">
+      <Field label={t.settings.presetField}>
         <Row>
           {usablePresets.map((p) => (
             <Btn key={p.id} small type="button" onClick={() => onPreset(p.id)}>
-              {PRESET_LABEL[p.id] ?? `プリセット ${p.id}`}
+              {t.settings.presetLabel(p.id)}
             </Btn>
           ))}
         </Row>
       </Field>
 
-      <Field label="機械の優先順位（左が最優先）">
+      <Field label={t.settings.machineRankField}>
         <div className="mb-1.5 flex flex-wrap gap-1">
           {cfg.machineRank.map((m, idx) => (
             <Chip key={m}>
@@ -54,7 +50,7 @@ export function SettingsPanel({ d, cfg, set, rate, setRate, onPreset, onReset }:
               {idx > 0 && (
                 <IconBtn
                   type="button"
-                  title="優先度を上げる"
+                  title={t.settings.raisePriority}
                   onClick={() => {
                     const r = [...cfg.machineRank];
                     [r[idx - 1], r[idx]] = [r[idx], r[idx - 1]];
@@ -66,7 +62,7 @@ export function SettingsPanel({ d, cfg, set, rate, setRate, onPreset, onReset }:
               )}
               <IconBtn
                 type="button"
-                title="削除"
+                title={t.settings.remove}
                 onClick={() => set({ machineRank: cfg.machineRank.filter((x) => x !== m) })}
               >
                 ×
@@ -82,7 +78,7 @@ export function SettingsPanel({ d, cfg, set, rate, setRate, onPreset, onReset }:
             set({ machineRank: [...cfg.machineRank, e.target.value] });
           }}
         >
-          <option value="">＋ 機械を追加…</option>
+          <option value="">{t.settings.addMachine}</option>
           {d.machineIds
             .filter((m) => !cfg.machineRank.includes(m))
             .map((m) => (
@@ -93,14 +89,14 @@ export function SettingsPanel({ d, cfg, set, rate, setRate, onPreset, onReset }:
         </select>
       </Field>
 
-      <Field label="モジュール（全レシピ共通の既定）">
+      <Field label={t.settings.moduleField}>
         <Row>
           <select
             className={sel}
             value={cfg.moduleId ?? ''}
             onChange={(e) => set({ moduleId: e.target.value || null })}
           >
-            <option value="">なし</option>
+            <option value="">{t.common.none}</option>
             {d.moduleIds.map((m) => (
               <option key={m} value={m}>
                 {d.itemName(m)}
@@ -112,17 +108,17 @@ export function SettingsPanel({ d, cfg, set, rate, setRate, onPreset, onReset }:
             value={String(cfg.moduleCount)}
             onChange={(e) => set({ moduleCount: Number(e.target.value) })}
           >
-            <option value="-1">空きスロット全部</option>
+            <option value="-1">{t.settings.allSlots}</option>
             {[0, 1, 2, 3, 4, 5].map((n) => (
               <option key={n} value={n}>
-                {n} 個
+                {t.settings.moduleCountOption(n)}
               </option>
             ))}
           </select>
         </Row>
       </Field>
 
-      <Field label="ビーコン（機械1台あたり）">
+      <Field label={t.settings.beaconField}>
         <Row>
           <select
             className={sel}
@@ -140,7 +136,7 @@ export function SettingsPanel({ d, cfg, set, rate, setRate, onPreset, onReset }:
             value={cfg.beaconModuleId ?? ''}
             onChange={(e) => set({ beaconModuleId: e.target.value || null })}
           >
-            <option value="">モジュールなし</option>
+            <option value="">{t.settings.beaconNoModule}</option>
             {beaconModuleOptions.map((m) => (
               <option key={m} value={m}>
                 {d.itemName(m)}
@@ -155,19 +151,16 @@ export function SettingsPanel({ d, cfg, set, rate, setRate, onPreset, onReset }:
             value={cfg.beaconCount}
             onChange={(e) => set({ beaconCount: Math.max(0, Number(e.target.value)) })}
           />
-          <Unit>台</Unit>
+          <Unit>{t.common.unitMachines}</Unit>
         </Row>
         {cfg.beaconCount > 0 && (
-          <Hint>
-            2.0 のビーコン数減衰を適用（{cfg.beaconCount} 台 → 1台あたりの効き{' '}
-            {fmt(beaconScale * 100)}%）
-          </Hint>
+          <Hint>{t.settings.beaconDecay(cfg.beaconCount, fmt(beaconScale * 100))}</Hint>
         )}
       </Field>
 
-      <Field label="研究ボーナス">
+      <Field label={t.settings.researchField}>
         <Row>
-          <Sub>採掘生産性</Sub>
+          <Sub>{t.settings.miningBonus}</Sub>
           <input
             type="number"
             min={0}
@@ -176,7 +169,7 @@ export function SettingsPanel({ d, cfg, set, rate, setRate, onPreset, onReset }:
             onChange={(e) => set({ miningBonus: Number(e.target.value) })}
           />
           <Unit>%</Unit>
-          <Sub>レシピ生産性</Sub>
+          <Sub>{t.settings.recipeProductivity}</Sub>
           <input
             type="number"
             min={0}
@@ -186,10 +179,10 @@ export function SettingsPanel({ d, cfg, set, rate, setRate, onPreset, onReset }:
           />
           <Unit>%</Unit>
         </Row>
-        <Hint>レシピ生産性は「生産性が許可されたレシピ」に一律で加算する簡易値です。</Hint>
+        <Hint>{t.settings.recipeProductivityHint}</Hint>
       </Field>
 
-      <Field label="物流">
+      <Field label={t.settings.logisticsField}>
         <Row>
           <select
             className={sel}
@@ -198,7 +191,7 @@ export function SettingsPanel({ d, cfg, set, rate, setRate, onPreset, onReset }:
           >
             {d.beltIds.map((b) => (
               <option key={b} value={b}>
-                {d.itemName(b)}（{beltThroughput(d, b)}/秒）
+                {t.settings.beltOption(d.itemName(b), beltThroughput(d, b))}
               </option>
             ))}
           </select>
@@ -215,7 +208,7 @@ export function SettingsPanel({ d, cfg, set, rate, setRate, onPreset, onReset }:
               </option>
             ))}
           </select>
-          <Sub>手の容量</Sub>
+          <Sub>{t.settings.handSize}</Sub>
           <input
             type="number"
             min={1}
@@ -223,21 +216,25 @@ export function SettingsPanel({ d, cfg, set, rate, setRate, onPreset, onReset }:
             value={cfg.handSize}
             onChange={(e) => set({ handSize: Math.max(1, Number(e.target.value)) })}
           />
-          <Unit>= {fmt(inserterThroughput(d, cfg.inserterId, cfg.handSize))}/秒</Unit>
+          <Unit>
+            {t.settings.inserterThroughput(
+              fmt(inserterThroughput(d, cfg.inserterId, cfg.handSize)),
+            )}
+          </Unit>
         </Row>
       </Field>
 
-      <Field label="表示単位">
+      <Field label={t.settings.rateField}>
         <Row>
           {([1, 60, 3600] as DisplayRate[]).map((r) => (
             <Btn key={r} small type="button" active={rate === r} onClick={() => setRate(r)}>
-              {RATE_LABEL[r]}
+              {t.common.rateUnit[r]}
             </Btn>
           ))}
         </Row>
       </Field>
 
-      <Field label="展開の最大深さ">
+      <Field label={t.settings.maxDepthField}>
         <Row>
           <input
             type="number"
@@ -250,7 +247,7 @@ export function SettingsPanel({ d, cfg, set, rate, setRate, onPreset, onReset }:
       </Field>
 
       {cfg.raw.size > 0 && (
-        <Field label="原料として固定中">
+        <Field label={t.settings.rawPinnedField}>
           <div className="flex flex-wrap gap-1">
             {[...cfg.raw].map((id) => (
               <Chip key={id}>
@@ -273,7 +270,7 @@ export function SettingsPanel({ d, cfg, set, rate, setRate, onPreset, onReset }:
       )}
 
       <Btn type="button" onClick={onReset}>
-        設定をリセット
+        {t.settings.reset}
       </Btn>
     </div>
   );

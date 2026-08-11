@@ -2,14 +2,8 @@ import type { Config, Totals } from '../lib/calc';
 import { builtMachines } from '../lib/calc';
 import type { Dataset } from '../lib/dataset';
 import type { DisplayRate } from '../lib/logistics';
-import {
-  RATE_LABEL,
-  beltThroughput,
-  fmt,
-  fmtPower,
-  inserterThroughput,
-  isFluid,
-} from '../lib/logistics';
+import { beltThroughput, fmt, fmtPower, inserterThroughput, isFluid } from '../lib/logistics';
+import { useT } from '../i18n';
 import { BlueprintCard } from './BlueprintCard';
 import { Icon } from './ItemIcon';
 import { Card, Hint, Unit, td, tdNum, th, thNum } from './ui';
@@ -25,45 +19,48 @@ interface Props {
 }
 
 export function SummaryPanel({ d, totals, cfg, rate, target, amount }: Props) {
+  const t = useT();
   const beltSpeed = beltThroughput(d, cfg.beltId);
   const insSpeed = inserterThroughput(d, cfg.inserterId, cfg.handSize);
   const totalKW = totals.totalUsageKW + totals.totalDrainKW + totals.totalBeaconKW;
 
   const rawRows = [
-    ...totals.resources.map((r) => ({ ...r, kind: '採掘/汲み上げ' })),
-    ...totals.raw.map((r) => ({ ...r, kind: '打ち切り' })),
+    ...totals.resources.map((r) => ({ ...r, kind: t.summary.kindResource })),
+    ...totals.raw.map((r) => ({ ...r, kind: t.summary.kindRaw })),
   ];
 
   return (
     <div className="mt-2.5 grid grid-cols-[repeat(auto-fit,minmax(320px,1fr))] gap-3.5">
-      <Card title="電力・公害">
+      <Card title={t.summary.powerCard}>
         <table className="w-full text-xs">
           <tbody>
             <tr>
-              <td className={td}>機械（稼働時）</td>
+              <td className={td}>{t.summary.machineUsage}</td>
               <td className={tdNum}>{fmtPower(totals.totalUsageKW)}</td>
             </tr>
             <tr>
-              <td className={td}>待機電力（ドレイン）</td>
+              <td className={td}>{t.summary.drain}</td>
               <td className={tdNum}>{fmtPower(totals.totalDrainKW)}</td>
             </tr>
             <tr>
-              <td className={td}>ビーコン（共有なしの上限）</td>
+              <td className={td}>{t.summary.beacon}</td>
               <td className={tdNum}>{fmtPower(totals.totalBeaconKW)}</td>
             </tr>
             <tr className="font-bold text-accent">
-              <td className={td}>合計</td>
+              <td className={td}>{t.common.total}</td>
               <td className={tdNum}>{fmtPower(totalKW)}</td>
             </tr>
             <tr>
-              <td className={td}>公害</td>
-              <td className={tdNum}>{fmt(totals.totalPollution * 60)} /分</td>
+              <td className={td}>{t.summary.pollution}</td>
+              <td className={tdNum}>
+                {fmt(totals.totalPollution * 60)} {t.common.rateUnit[60]}
+              </td>
             </tr>
           </tbody>
         </table>
       </Card>
 
-      <Card title="必要な原料・資源">
+      <Card title={t.summary.rawCard}>
         <table className="w-full text-xs">
           <tbody>
             {rawRows.map((r) => (
@@ -74,10 +71,12 @@ export function SummaryPanel({ d, totals, cfg, rate, target, amount }: Props) {
                 <td className={td}>{d.itemName(r.itemId)}</td>
                 <td className={tdNum}>
                   {fmt(r.rate * rate)}
-                  <Unit>{RATE_LABEL[rate]}</Unit>
+                  <Unit>{t.common.rateUnit[rate]}</Unit>
                 </td>
                 <td className={`${tdNum} text-muted`}>
-                  {isFluid(d, r.itemId) ? '流体' : `ベルト ${fmt(r.rate / beltSpeed)}本`}
+                  {isFluid(d, r.itemId)
+                    ? t.common.fluid
+                    : t.summary.beltEquivalent(fmt(r.rate / beltSpeed))}
                 </td>
                 <td className={`${td} text-muted`}>{r.kind}</td>
               </tr>
@@ -85,7 +84,7 @@ export function SummaryPanel({ d, totals, cfg, rate, target, amount }: Props) {
             {rawRows.length === 0 && (
               <tr>
                 <td className={`${td} text-muted`} colSpan={5}>
-                  なし
+                  {t.common.none}
                 </td>
               </tr>
             )}
@@ -93,7 +92,7 @@ export function SummaryPanel({ d, totals, cfg, rate, target, amount }: Props) {
         </table>
       </Card>
 
-      <Card title="必要な機械（合計）">
+      <Card title={t.summary.machinesCard}>
         <table className="w-full text-xs">
           <tbody>
             {totals.machines.map((m) => (
@@ -103,9 +102,11 @@ export function SummaryPanel({ d, totals, cfg, rate, target, amount }: Props) {
                 </td>
                 <td className={td}>{d.itemName(m.machineId)}</td>
                 <td className={tdNum}>
-                  {fmt(m.count)} <Unit>台</Unit>
+                  {fmt(m.count)} <Unit>{t.common.unitMachines}</Unit>
                 </td>
-                <td className={`${tdNum} text-muted`}>建設 {builtMachines(m.count)}台</td>
+                <td className={`${tdNum} text-muted`}>
+                  {t.summary.builtCount(builtMachines(m.count))}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -120,7 +121,7 @@ export function SummaryPanel({ d, totals, cfg, rate, target, amount }: Props) {
                   </td>
                   <td className={td}>{d.itemName(m.moduleId)}</td>
                   <td className={tdNum}>
-                    {m.count} <Unit>個</Unit>
+                    {m.count} <Unit>{t.common.unitPieces}</Unit>
                   </td>
                   <td className={td} />
                 </tr>
@@ -132,9 +133,9 @@ export function SummaryPanel({ d, totals, cfg, rate, target, amount }: Props) {
                   </td>
                   <td className={td}>{d.itemName(cfg.beaconId)}</td>
                   <td className={tdNum}>
-                    {totals.beacons} <Unit>台</Unit>
+                    {totals.beacons} <Unit>{t.common.unitMachines}</Unit>
                   </td>
-                  <td className={`${tdNum} text-muted`}>共有なし換算</td>
+                  <td className={`${tdNum} text-muted`}>{t.summary.noSharing}</td>
                 </tr>
               )}
             </tbody>
@@ -145,20 +146,23 @@ export function SummaryPanel({ d, totals, cfg, rate, target, amount }: Props) {
       <BlueprintCard
         d={d}
         totals={totals}
-        label={`${d.itemName(target)} ${fmt(amount)}${RATE_LABEL[rate]}`}
+        label={`${d.itemName(target)} ${fmt(amount)}${t.common.rateUnit[rate]}`}
         iconItemId={target}
       />
 
-      <Card title="レシピ別内訳" wide>
+      <Card title={t.summary.perRecipeCard} wide>
         <table className="w-full text-xs">
           <thead>
             <tr>
               <th className={th} />
-              <th className={th}>レシピ</th>
-              <th className={th}>機械</th>
-              <th className={thNum}>台数</th>
-              <th className={thNum}>クラフト{RATE_LABEL[rate]}</th>
-              <th className={thNum}>電力</th>
+              <th className={th}>{t.summary.thRecipe}</th>
+              <th className={th}>{t.summary.thMachine}</th>
+              <th className={thNum}>{t.summary.thMachineCount}</th>
+              <th className={thNum}>
+                {t.summary.thCrafts}
+                {t.common.rateUnit[rate]}
+              </th>
+              <th className={thNum}>{t.summary.thPower}</th>
             </tr>
           </thead>
           <tbody>
@@ -184,10 +188,8 @@ export function SummaryPanel({ d, totals, cfg, rate, target, amount }: Props) {
       </Card>
 
       {totals.byproducts.length > 0 && (
-        <Card title="副産物">
-          <Hint className="mt-0 mb-2">
-            自動では消費先に回しません。余る場合はクラッキング等の処理が必要です。
-          </Hint>
+        <Card title={t.summary.byproductsCard}>
+          <Hint className="mt-0 mb-2">{t.summary.byproductsHint}</Hint>
           <table className="w-full text-xs">
             <tbody>
               {totals.byproducts.map((b) => (
@@ -198,7 +200,7 @@ export function SummaryPanel({ d, totals, cfg, rate, target, amount }: Props) {
                   <td className={td}>{d.itemName(b.itemId)}</td>
                   <td className={tdNum}>
                     {fmt(b.rate * rate)}
-                    <Unit>{RATE_LABEL[rate]}</Unit>
+                    <Unit>{t.common.rateUnit[rate]}</Unit>
                   </td>
                 </tr>
               ))}
@@ -207,13 +209,16 @@ export function SummaryPanel({ d, totals, cfg, rate, target, amount }: Props) {
         </Card>
       )}
 
-      <Card title="物流（アイテム別）">
+      <Card title={t.summary.logisticsCard}>
         <table className="w-full text-xs">
           <thead>
             <tr>
               <th className={th} />
-              <th className={th}>アイテム</th>
-              <th className={thNum}>生産{RATE_LABEL[rate]}</th>
+              <th className={th}>{t.summary.thItem}</th>
+              <th className={thNum}>
+                {t.summary.thProduced}
+                {t.common.rateUnit[rate]}
+              </th>
               <th className={thNum}>{d.itemName(cfg.beltId)}</th>
               <th className={thNum}>{d.itemName(cfg.inserterId)}</th>
             </tr>
@@ -227,10 +232,14 @@ export function SummaryPanel({ d, totals, cfg, rate, target, amount }: Props) {
                 <td className={td}>{d.itemName(p.itemId)}</td>
                 <td className={tdNum}>{fmt(p.rate * rate)}</td>
                 <td className={tdNum}>
-                  {isFluid(d, p.itemId) ? '—' : `${fmt(p.rate / beltSpeed)}本`}
+                  {isFluid(d, p.itemId)
+                    ? '—'
+                    : `${fmt(p.rate / beltSpeed)}${t.common.unitBelts}`}
                 </td>
                 <td className={tdNum}>
-                  {isFluid(d, p.itemId) ? '—' : `${fmt(p.rate / insSpeed)}台`}
+                  {isFluid(d, p.itemId)
+                    ? '—'
+                    : `${fmt(p.rate / insSpeed)}${t.common.unitMachines}`}
                 </td>
               </tr>
             ))}
