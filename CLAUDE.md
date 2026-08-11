@@ -51,7 +51,7 @@ npm run preview
 
 - レシピIDと機械IDは Factorio のプロトタイプ名と一致するので変換不要。ただし採掘レシピ12件は合成名（`iron-ore-mining` 等）で実在しないため、入力の無いレシピごと BP から除外する。
 - `RECIPE_SETTABLE` に無い機械（炉・リサイクラー・ボイラー等）には `recipe` を付けない。未知の機械は付けない側に倒す。
-- **`MODULE_INVENTORY` の `defines.inventory` 番号は公式ドキュメントに数値が無く、1.1 の値を仮定した未検証の定数。** 貼った機械にモジュールだけ入らない場合はここを疑う。
+- **`MODULE_INVENTORY` の `defines.inventory` 番号は公式ドキュメントに数値が無く、1.1 の値を仮定した定数。** 2026-08-11 に実機で取り込めることを確認済みだが、全機械種別を網羅した確認ではない。貼った機械にモジュールだけ入らない場合はここを疑う。
 - `src/lib` 内の実行時 import は `./calc.ts` のように拡張子を付ける（verify.ts が node で直接ロードするため）。
 
 ### リリースとバージョン `scripts/release.ts`
