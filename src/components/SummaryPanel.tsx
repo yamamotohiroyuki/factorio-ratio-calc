@@ -1,4 +1,5 @@
 import type { Config, Totals } from '../lib/calc';
+import { builtMachines } from '../lib/calc';
 import type { Dataset } from '../lib/dataset';
 import type { DisplayRate } from '../lib/logistics';
 import {
@@ -9,6 +10,7 @@ import {
   inserterThroughput,
   isFluid,
 } from '../lib/logistics';
+import { BlueprintCard } from './BlueprintCard';
 import { Icon } from './ItemIcon';
 import { Card, Hint, Unit, td, tdNum, th, thNum } from './ui';
 
@@ -17,9 +19,12 @@ interface Props {
   totals: Totals;
   cfg: Config;
   rate: DisplayRate;
+  /** ブループリントのラベルに使う目標アイテムと目標レート */
+  target: string;
+  amount: number;
 }
 
-export function SummaryPanel({ d, totals, cfg, rate }: Props) {
+export function SummaryPanel({ d, totals, cfg, rate, target, amount }: Props) {
   const beltSpeed = beltThroughput(d, cfg.beltId);
   const insSpeed = inserterThroughput(d, cfg.inserterId, cfg.handSize);
   const totalKW = totals.totalUsageKW + totals.totalDrainKW + totals.totalBeaconKW;
@@ -100,7 +105,7 @@ export function SummaryPanel({ d, totals, cfg, rate }: Props) {
                 <td className={tdNum}>
                   {fmt(m.count)} <Unit>台</Unit>
                 </td>
-                <td className={`${tdNum} text-muted`}>建設 {Math.ceil(m.count - 1e-9)}台</td>
+                <td className={`${tdNum} text-muted`}>建設 {builtMachines(m.count)}台</td>
               </tr>
             ))}
           </tbody>
@@ -136,6 +141,13 @@ export function SummaryPanel({ d, totals, cfg, rate }: Props) {
           </table>
         )}
       </Card>
+
+      <BlueprintCard
+        d={d}
+        totals={totals}
+        label={`${d.itemName(target)} ${fmt(amount)}${RATE_LABEL[rate]}`}
+        iconItemId={target}
+      />
 
       <Card title="レシピ別内訳" wide>
         <table className="w-full text-xs">

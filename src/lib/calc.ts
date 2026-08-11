@@ -73,6 +73,14 @@ const MIN_FACTOR = 0.2;
 const MAX_PRODUCTIVITY = 4;
 const POLLUTION_FACTOR = 60;
 
+/**
+ * 実際に建てる台数（必要台数の切り上げ）。
+ * 待機電力・ビーコン・モジュールの個数、ブループリントの実体数はこちらで数える。
+ */
+export function builtMachines(machines: number): number {
+  return Math.ceil(machines - 1e-9);
+}
+
 function trunc(v: number, digits: number): number {
   const f = 10 ** digits;
   return Math.trunc(v * f) / f;
@@ -406,7 +414,7 @@ export function summarize(tree: TreeNode): Totals {
   const list = [...perRecipe.values()];
   for (const t of list) {
     const adj = adjOf.get(t.recipeId)!;
-    const built = Math.ceil(t.machines - 1e-9); // 実際に建てる台数
+    const built = builtMachines(t.machines);
     t.usageKW = t.machines * adj.usageKW;
     t.drainKW = built * adj.drainKW;
     t.beaconKW = built * adj.beaconKW;

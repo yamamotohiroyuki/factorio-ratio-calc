@@ -16,7 +16,7 @@ npm run preview
 
 - Node は `^20.19.0 || >=22.12.0`（Vite 8 要件）。
 - テストフレームワーク・ESLint・Prettier は未導入。品質ゲートは `npm run build`（strict + noUnusedLocals）と `npm run verify` の2つのみ。
-- `verify.ts` は単一スクリプトで個別ケース実行の仕組み無し。特定ケースだけ見たい時は `npm run verify | grep ...` か、スクリプト末尾に一時ブロック追加。**calc.ts / dataset.ts / logistics.ts / release.ts を触ったら必ず `npm run verify`（全 54 件 pass、fail 時 exit 1）**。
+- `verify.ts` は単一スクリプトで個別ケース実行の仕組み無し。特定ケースだけ見たい時は `npm run verify | grep ...` か、スクリプト末尾に一時ブロック追加。**calc.ts / dataset.ts / logistics.ts / blueprint.ts / release.ts を触ったら必ず `npm run verify`（全 86 件 pass、fail 時 exit 1）**。
 
 ## アーキテクチャ
 
@@ -44,6 +44,15 @@ npm run preview
 - catalyst 付きレシピは超過分にのみ生産性を適用。
 - `buildTree()` は再帰。`path` で循環検出し `status: 'cycle'` で打ち切る（コバレックス等）。`cfg.raw` / `cfg.maxDepth` も打ち切り条件。各ノードの `rate` は**そのブランチ分のみ**。
 - `summarize()` が `recipeId` でキー集約して初めて全体の台数・電力になる。台数は小数のまま持ち、電力の drain / ビーコンは `Math.ceil(machines - 1e-9)`（実際に建てる台数）で計上する — 稼働電力は小数台数のまま。
+
+### ブループリント層 `src/lib/blueprint.ts`
+
+`planBlueprint()`（同期・除外と台数の集計）→ `buildBlueprintJson()`（配置）→ `encodeBlueprintString()`（非同期・zlib deflate + base64）の3段。`Config` には何も足していないので設定3点同期は不要。
+
+- レシピIDと機械IDは Factorio のプロトタイプ名と一致するので変換不要。ただし採掘レシピ12件は合成名（`iron-ore-mining` 等）で実在しないため、入力の無いレシピごと BP から除外する。
+- `RECIPE_SETTABLE` に無い機械（炉・リサイクラー・ボイラー等）には `recipe` を付けない。未知の機械は付けない側に倒す。
+- **`MODULE_INVENTORY` の `defines.inventory` 番号は公式ドキュメントに数値が無く、1.1 の値を仮定した未検証の定数。** 貼った機械にモジュールだけ入らない場合はここを疑う。
+- `src/lib` 内の実行時 import は `./calc.ts` のように拡張子を付ける（verify.ts が node で直接ロードするため）。
 
 ### リリースとバージョン `scripts/release.ts`
 

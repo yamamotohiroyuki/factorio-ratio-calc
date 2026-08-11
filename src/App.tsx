@@ -225,7 +225,14 @@ export default function App() {
 
           <section className="mb-6.5">
             <h2 className="mt-0 mb-1 text-sm text-accent">合計</h2>
-            <SummaryPanel d={d} totals={result.totals} cfg={cfg} rate={rate} />
+            <SummaryPanel
+              d={d}
+              totals={result.totals}
+              cfg={cfg}
+              rate={rate}
+              target={target}
+              amount={amount}
+            />
           </section>
         </main>
       </div>
