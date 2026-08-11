@@ -16,8 +16,13 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.next }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # バージョンと更新履歴をタグと履歴から組み立てるので全部要る
+          fetch-depth: 0
 
       - uses: actions/setup-node@v4
         with:
@@ -26,10 +31,20 @@ jobs:
 
       - run: npm ci
 
-      # 品質ゲートは build（tsc -b の型チェック込み）と verify の2つ。
+      # 品質ゲートは verify と build（tsc -b の型チェック込み）の2つ。
       # どちらかが落ちたらデプロイまで進まない。
-      - run: npm run build
       - run: npm run verify
+
+      # feat / fix / perf が前回タグ以降に1件も無ければ空文字。
+      # その場合はタグも Release も作らず、Pages の更新だけ行う。
+      - id: version
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: echo "next=$(node --experimental-strip-types scripts/release.ts next-version)" >> "$GITHUB_OUTPUT"
+
+      # APP_VERSION が空なら最新タグが使われる（scripts/release.ts の appVersion）
+      - run: npm run build
+        env:
+          APP_VERSION: ${{ steps.version.outputs.next }}
 
       # fork からの pull_request は GITHUB_TOKEN が read-only なのでデプロイしない。
       - uses: actions/upload-pages-artifact@v3
@@ -50,3 +65,27 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # タグと Release はデプロイが成功してから作る。
+  # 途中で落ちた場合、実体の無いバージョンがタグとして残らない。
+  release:
+    if: needs.build.outputs.version != ''
+    needs: [build, deploy]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # gh release create がタグも作る（--target のコミットに付く）
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          node --experimental-strip-types scripts/release.ts notes "$VERSION" > /tmp/notes.md
+          gh release create "v$VERSION" \
+            --target "$GITHUB_SHA" \
+            --title "v$VERSION" \
+            --notes-file /tmp/notes.md

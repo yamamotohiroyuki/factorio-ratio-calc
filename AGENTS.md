@@ -16,7 +16,7 @@ npm run preview
 
 - Node は `^20.19.0 || >=22.12.0`（Vite 8 要件）。
 - テストフレームワーク・ESLint・Prettier は未導入。品質ゲートは `npm run build`（strict + noUnusedLocals）と `npm run verify` の2つのみ。
-- `verify.ts` は単一スクリプトで個別ケース実行の仕組み無し。特定ケースだけ見たい時は `npm run verify | grep ...` か、スクリプト末尾に一時ブロック追加。**calc.ts / dataset.ts / logistics.ts を触ったら必ず `npm run verify`（全 41 件 pass、fail 時 exit 1）**。
+- `verify.ts` は単一スクリプトで個別ケース実行の仕組み無し。特定ケースだけ見たい時は `npm run verify | grep ...` か、スクリプト末尾に一時ブロック追加。**calc.ts / dataset.ts / logistics.ts / release.ts を触ったら必ず `npm run verify`（全 54 件 pass、fail 時 exit 1）**。
 
 ## アーキテクチャ
 
@@ -44,6 +44,16 @@ npm run preview
 - catalyst 付きレシピは超過分にのみ生産性を適用。
 - `buildTree()` は再帰。`path` で循環検出し `status: 'cycle'` で打ち切る（コバレックス等）。`cfg.raw` / `cfg.maxDepth` も打ち切り条件。各ノードの `rate` は**そのブランチ分のみ**。
 - `summarize()` が `recipeId` でキー集約して初めて全体の台数・電力になる。台数は小数のまま持ち、電力の drain / ビーコンは `Math.ceil(machines - 1e-9)`（実際に建てる台数）で計上する — 稼働電力は小数台数のまま。
+
+### リリースとバージョン `scripts/release.ts`
+
+バージョンの正体は **git のタグと履歴**。`package.json` の `version` は使わない（ADR-0008）。
+
+- `appVersion()` / `collectReleases()` を `vite.config.ts` の `define` が呼び、`__APP_VERSION__` / `__RELEASES__` としてビルド時に埋め込む。型は `src/vite-env.d.ts` に手で写してある（scripts 側は node の型が要るため src から import できない）。
+- CLI は `next-version`（採番。該当が無ければ**何も出力しない**）と `notes <version>`（Release 本文）。ワークフローはこの空文字でリリースの有無を分岐する。
+- 採番は PR タイトル（squash merge の件名）で決まる。`feat` → minor / `fix`・`perf` → patch / `!`・`BREAKING CHANGE` → major。それ以外だけならタグを作らない。
+- ローカルビルドは最新タグの番号を名乗る。git が無ければ `0.0.0-dev`。
+- 既読バージョンは `factorio-ratio-calc/seen-version`（設定の `factorio-ratio-calc/v1` とは別キー）。
 
 ### 設定の一元管理と上書き優先順位
 
