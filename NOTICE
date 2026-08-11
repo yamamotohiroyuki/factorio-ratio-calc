@@ -1,0 +1,37 @@
+Factorio 素材比率計算機 / factorio-ratio-calc
+
+本リポジトリには、MIT License（LICENSE）の対象外となる第三者の著作物が含まれます。
+
+
+## LICENSE（MIT）が及ぶ範囲
+
+- `src/`、`scripts/`、設定ファイル、ドキュメントなど、本リポジトリで書かれたソースコード
+- `public/data/spa/i18n/ja-extra.json`
+  Space Age 追加分のうち FactorioLab の `ja.json` に訳が無いものを補う有志訳。
+  当リポジトリ独自の著作物であり、公式訳とは異なる場合があります。
+
+
+## FactorioLab 由来（MIT License）
+
+- `public/data/spa/data.json`
+- `public/data/spa/icons.webp`（スプライトの構成として）
+- `public/data/spa/i18n/ja.json`
+
+出典: https://github.com/factoriolab/factoriolab
+ライセンス全文: `public/data/spa/LICENSE-factoriolab.txt`
+
+
+## Wube Software の著作物（MIT License の対象外）
+
+`public/data/spa/icons.webp` に収録されたゲームアイコン、および `data.json` に含まれる
+アイテム名・レシピ名などのゲーム内テキストの著作権は Wube Software Ltd. に帰属します。
+
+本プロジェクトは Wube Software とは無関係の非公式なファン製作物であり、Wube Software に
+よる承認・後援・提携を受けたものではありません。上記の著作物は、ツールとして機能させる
+ために同梱・配信しているものです。
+
+権利者からの削除・変更のご要望には速やかに対応します。以下までご連絡ください。
+
+  https://github.com/yamamotohiroyuki/factorio-ratio-calc/issues
+
+Factorio is a trademark of Wube Software Ltd.

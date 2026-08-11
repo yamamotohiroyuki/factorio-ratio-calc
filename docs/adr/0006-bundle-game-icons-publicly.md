@@ -12,5 +12,6 @@ public リポジトリとして GitHub Pages で配信する以上その記述�
 ## Consequences
 
 - リスクはゼロにならない。同種のツール（FactorioLab など）が同じスプライトを public で配布しているという慣行に乗る判断であり、Wube の公式な許諾条件を確認したうえでの判断ではない。削除依頼があれば応じる前提で公開する。
-- レシピデータ本体は FactorioLab の MIT ライセンスで、`public/data/spa/LICENSE-factoriolab.txt` として既に同梱済み。自作コードは MIT とし、ゲームアセットはライセンスの対象外であることを README で別記する。
+- レシピデータ本体は FactorioLab の MIT ライセンスで、`public/data/spa/LICENSE-factoriolab.txt` として既に同梱済み。自作コードは MIT とする。
+- `LICENSE` には MIT の本文以外を書かない。注記を追記すると GitHub のライセンス自動判定（licensee）が外れ、リポジトリが「ライセンス不明」として表示される。どのファイルがどの権利下にあるかの内訳は `NOTICE` に分離し、README から参照する。
 - Free プランの GitHub Pages は public リポジトリからしか配信できず、外部の人が issue を立てられるのも public のみ。公開範囲は実質的に選択の余地が無い。
