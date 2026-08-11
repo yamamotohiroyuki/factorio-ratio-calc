@@ -1,0 +1,52 @@
+name: Bug report
+description: Something is broken that is not a calculation result — display, interaction, crash, saving.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You may write in Japanese. 日本語で書いていただいて構いません。
+
+        If a number looks wrong, use "Calculation looks wrong" instead.
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+
+  - type: input
+    id: expected
+    attributes:
+      label: What you expected instead
+    validations:
+      required: true
+
+  - type: input
+    id: env
+    attributes:
+      label: Browser and OS
+      placeholder: 'Chrome 140 / macOS 15'
+    validations:
+      required: true
+
+  - type: textarea
+    id: console
+    attributes:
+      label: Console errors
+      description: Anything red in the browser devtools console.
+      render: text
+    validations:
+      required: false

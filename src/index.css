@@ -1,0 +1,63 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-bg: #14171b;
+  --color-panel: #1c2128;
+  --color-surface: #232a33;
+  --color-line: #333c47;
+  --color-hair: #262d36;
+  --color-ink: #e6e9ee;
+  --color-muted: #9aa5b1;
+  --color-accent: #ff9d2f;
+  --color-info: #5aa9e6;
+  --color-ok: #7bc86c;
+  --color-warn: #e5c07b;
+
+  --font-sans: 'Hiragino Kaku Gothic ProN', 'Yu Gothic', Meiryo, system-ui, sans-serif;
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply m-0 bg-bg font-sans text-sm text-ink;
+  }
+
+  input,
+  select,
+  button {
+    @apply rounded-[5px] border border-line bg-surface px-[7px] py-[5px] text-[13px] text-ink;
+    font-family: inherit;
+  }
+
+  input[type='number'] {
+    @apply w-[68px] text-right;
+  }
+
+  select {
+    @apply max-w-full;
+  }
+
+  button {
+    @apply cursor-pointer;
+  }
+
+  button:hover:not(:disabled) {
+    @apply border-accent;
+  }
+
+  button:disabled {
+    @apply cursor-default opacity-40;
+  }
+
+  table {
+    @apply border-collapse;
+  }
+}
+
+/* スプライトアイコンのドット感を保つ */
+@utility pixelated {
+  image-rendering: -webkit-optimize-contrast;
+}

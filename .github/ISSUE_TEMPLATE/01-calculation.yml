@@ -1,0 +1,63 @@
+name: Calculation looks wrong
+description: Machine counts, rates, power or belt numbers do not match what you expect.
+labels: [calc]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You may write in Japanese. 日本語で書いていただいて構いません。
+
+        Calculations depend on every setting (modules, beacons, machine rank, per-recipe
+        overrides). Without the settings JSON the result usually cannot be reproduced,
+        so that field is required.
+
+  - type: input
+    id: target
+    attributes:
+      label: Target item and rate
+      description: What you asked the app to produce.
+      placeholder: 'Plastic bar, 30 / min'
+    validations:
+      required: true
+
+  - type: input
+    id: subject
+    attributes:
+      label: Which number is wrong
+      description: The specific row or figure, not the whole page.
+      placeholder: 'Oil refinery machine count in the recipe breakdown'
+    validations:
+      required: true
+
+  - type: input
+    id: expected
+    attributes:
+      label: Expected value
+    validations:
+      required: true
+
+  - type: input
+    id: actual
+    attributes:
+      label: Actual value
+    validations:
+      required: true
+
+  - type: textarea
+    id: reasoning
+    attributes:
+      label: Where the expected value comes from
+      description: Hand calculation, in-game measurement, another calculator, the wiki, etc.
+    validations:
+      required: false
+
+  - type: textarea
+    id: settings
+    attributes:
+      label: Settings JSON
+      description: >-
+        Use the "設定をコピー / Copy settings" button at the bottom of the app and paste
+        the result here.
+      render: json
+    validations:
+      required: true

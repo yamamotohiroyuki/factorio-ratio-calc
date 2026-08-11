@@ -1,0 +1,34 @@
+name: Feature request
+description: Suggest a new capability or an improvement to an existing one.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You may write in Japanese. 日本語で書いていただいて構いません。
+
+        Known limitations are listed in README.md under 制限事項, and the reasoning
+        behind the bigger design decisions is in `docs/adr/`. Worth a look first —
+        some limits are deliberate.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do
+      description: The situation you hit, not the solution you have in mind.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you would like the app to do
+    validations:
+      required: true
+
+  - type: textarea
+    id: workaround
+    attributes:
+      label: How you work around it today
+    validations:
+      required: false

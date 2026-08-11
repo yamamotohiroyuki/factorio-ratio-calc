@@ -1,0 +1,58 @@
+name: Wrong or missing translation
+description: An item, recipe or UI label is untranslated, mistranslated or awkward.
+labels: [i18n]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        You may write in Japanese. 日本語で書いていただいて構いません。
+
+        Item and recipe names come from FactorioLab's dictionaries. Japanese entries
+        missing there are supplemented by `public/data/spa/i18n/ja-extra.json`, which is
+        maintained in this repository and is a community translation, not an official one.
+
+  - type: dropdown
+    id: language
+    attributes:
+      label: Language
+      options:
+        - English
+        - 日本語 (Japanese)
+        - 한국어 (Korean)
+        - 中文 (Chinese)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is wrong
+      options:
+        - Item name
+        - Recipe name
+        - UI label
+    validations:
+      required: true
+
+  - type: input
+    id: current
+    attributes:
+      label: Current text
+      description: Exactly as shown in the app.
+    validations:
+      required: true
+
+  - type: input
+    id: suggested
+    attributes:
+      label: Suggested text
+    validations:
+      required: true
+
+  - type: textarea
+    id: source
+    attributes:
+      label: Source
+      description: In-game text, official wiki, or your reasoning.
+    validations:
+      required: false
