@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Config } from './lib/calc';
-import { buildTree, summarize } from './lib/calc';
+import { buildTree, indexTotals, summarize } from './lib/calc';
 import type { Dataset } from './lib/dataset';
 import { loadDataset } from './lib/dataset';
 import type { DisplayRate } from './lib/logistics';
@@ -96,7 +96,8 @@ export default function App() {
     if (!d || !cfg) return null;
     const perSec = amount / rate;
     const tree = buildTree(d, target, perSec, cfg);
-    return { tree, totals: summarize(tree) };
+    const totals = summarize(tree);
+    return { tree, totals, index: indexTotals(totals) };
   }, [d, cfg, target, amount, rate]);
 
   if (err)
@@ -217,10 +218,18 @@ export default function App() {
           <section className="mb-6.5">
             <h2 className="mt-0 mb-1 text-sm text-accent">生産ツリー</h2>
             <Hint className="mt-0">
-              各行は「そのブランチだけ」で必要な量です。同じ素材が複数の枝で使われる場合の合計は下の
-              「レシピ別内訳」を見てください。
+              各行は、そのレシピが系全体で必要とする総量です。同じアイテムが複数の枝で使われる場合は
+              どの行にも同じ数字が出るため、子の合計は親と一致しません。2 回目以降の行は「既出」として
+              初期状態では畳んであります。
             </Hint>
-            <TreeView d={d} node={result.tree} cfg={cfg} set={set} rate={rate} />
+            <TreeView
+              d={d}
+              node={result.tree}
+              index={result.index}
+              cfg={cfg}
+              set={set}
+              rate={rate}
+            />
           </section>
 
           <section className="mb-6.5">

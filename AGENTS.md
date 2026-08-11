@@ -42,8 +42,9 @@ npm run preview
 - `adjustRecipe()` — 効果倍率（speed / productivity / consumption / pollution）と1台あたりの秒数・産出量を算出。**計算順序は FactorioLab と一致させている**（機械 baseEffect → モジュール → ビーコンで `trunc(v * modules * effectivity, 4)` → `round(perBeacon * factor, 4)`）。この trunc/round を崩すと `verify.ts` のビーコン期待値が落ちる。
 - 下限 `MIN_FACTOR = 0.2`（speed / consumption / pollution）、上限 `MAX_PRODUCTIVITY = 4`（`mining` フラグは対象外）。
 - catalyst 付きレシピは超過分にのみ生産性を適用。
-- `buildTree()` は再帰。`path` で循環検出し `status: 'cycle'` で打ち切る（コバレックス等）。`cfg.raw` / `cfg.maxDepth` も打ち切り条件。各ノードの `rate` は**そのブランチ分のみ**。
+- `buildTree()` は再帰。`path` で循環検出し `status: 'cycle'` で打ち切る（コバレックス等）。`cfg.raw` / `cfg.maxDepth` も打ち切り条件。各ノードの `rate` / `machines` / `byproducts` は**そのブランチ分のみ**で、UI はこれを直接読まない。`duplicate` は同じアイテムの 2 回目以降の出現に立つ（ツリーの DFS 順で判定）。
 - `summarize()` が `recipeId` でキー集約して初めて全体の台数・電力になる。台数は小数のまま持ち、電力の drain / ビーコンは `Math.ceil(machines - 1e-9)`（実際に建てる台数）で計上する — 稼働電力は小数台数のまま。
+- `indexTotals(totals)` が返す `GlobalIndex` が、ツリーの行から全体解を引く唯一の経路（ADR-0003）。`ok` の行は `produced` / `perRecipe`、打ち切りの行は `raw` を引く。ツリーの数値表示を変える時は `TreeNode` のフィールドではなくここを直す。
 
 ### ブループリント層 `src/lib/blueprint.ts`
 
@@ -103,6 +104,7 @@ Tailwind CSS v4 を `@tailwindcss/vite` で読み込む（設定ファイル無�
 
 - 副産物は自動で消費先に回さない。目的の産出物基準で台数を出し、残りは「副産物」表示。
 - 循環レシピは同アイテム再登場で打ち切り、原料扱い + 警告表示。
+- ツリーの各行は枝按分せず系全体の総量を出すため、子の合計は親と一致しない（ADR-0003）。
 - ビーコンは共有を考慮しない上限値（機械ごとに専用ビーコン）で表示。
 - Quality モジュールの品質計算は未対応（`quality` 効果は明示的にスキップしている）。
 - `recipeProductivity` は生産性が許可された全レシピへの一律加算（アイテム別の生産性研究指定は無し）。
