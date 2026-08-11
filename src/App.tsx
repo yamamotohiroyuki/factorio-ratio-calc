@@ -6,6 +6,7 @@ import { loadDataset } from './lib/dataset';
 import type { DisplayRate } from './lib/logistics';
 import { RATE_LABEL } from './lib/logistics';
 import { ItemPicker } from './components/ItemPicker';
+import { ReleaseNotes } from './components/ReleaseNotes';
 import { SettingsPanel } from './components/SettingsPanel';
 import { SummaryPanel } from './components/SummaryPanel';
 import { TreeView } from './components/TreeView';
@@ -230,7 +231,7 @@ export default function App() {
       </div>
 
       <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-line bg-panel px-5 py-3 text-xs text-muted">
-        <span>Factorio 素材比率計算機 v{__APP_VERSION__}</span>
+        <ReleaseNotes />
         <span className="flex items-center gap-2">
           <button
             type="button"

@@ -183,5 +183,42 @@ console.log('\n--- 物流 ---');
   eq('インサーター（手1）/s', inserterThroughput(d, 'inserter', 1), 2160 / 7 / 360, 1e-9);
 }
 
+console.log('\n--- リリースの採番 ---');
+{
+  const { classify, nextVersion, notesMarkdown, parseVersion } = await import('./release.ts');
+  const c = (subject: string, body = '') => ({ subject, body });
+
+  is('feat は minor', nextVersion('0.1.0', [c('feat: BP 出力を追加')]), '0.2.0');
+  is('fix は patch', nextVersion('0.2.0', [c('fix: 404 を解消')]), '0.2.1');
+  is('perf は patch', nextVersion('0.2.0', [c('perf: 再計算を高速化')]), '0.2.1');
+  is('feat と fix が混ざれば minor', nextVersion('0.2.1', [c('fix: a'), c('feat: b')]), '0.3.0');
+  is('! は major', nextVersion('0.3.0', [c('feat!: 計算方式を変更')]), '1.0.0');
+  is(
+    'BREAKING CHANGE 本文も major',
+    nextVersion('0.3.0', [c('feat: 計算方式を変更', 'BREAKING CHANGE: 台数が変わる')]),
+    '1.0.0',
+  );
+  is('docs / chore だけならリリースしない', nextVersion('0.2.0', [c('docs: README'), c('chore: 整理')]), null);
+  is('conventional でない件名は無視', nextVersion('0.2.0', [c('WIP そのうち直す')]), null);
+  is('コミットが無ければ null', nextVersion('0.2.0', []), null);
+
+  is('scope 付きも解釈する', classify(c('feat(bp): 出力を追加'))?.text, '出力を追加');
+  is('squash の PR 番号は落とす', classify(c('feat: 出力を追加 (#12)'))?.text, '出力を追加');
+  is('バージョンの分解', parseVersion('v1.2.3').join(','), '1,2,3');
+
+  is(
+    'ノートは種別ごとに見出しを付ける',
+    notesMarkdown({
+      version: '0.2.0',
+      date: '2026-08-11',
+      changes: [
+        { kind: 'feat', text: 'BP 出力を追加' },
+        { kind: 'fix', text: '404 を解消' },
+      ],
+    }),
+    '## 新機能\n- BP 出力を追加\n\n## 修正\n- 404 を解消',
+  );
+}
+
 console.log(`\n結果: ${pass} 件成功 / ${fail} 件失敗`);
 if (fail > 0) process.exit(1);

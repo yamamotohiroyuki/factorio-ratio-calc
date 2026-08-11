@@ -25,7 +25,7 @@ npm run dev      # http://localhost:5180 が開きます
 ```bash
 npm run build    # 型チェック + 本番ビルド（dist/）
 npm run preview  # ビルド結果をローカル配信
-npm run verify   # 既知の比率で計算エンジンを検算（41 項目）
+npm run verify   # 計算エンジンとリリース採番を検算（54 項目）
 ```
 
 ## 機能
@@ -36,6 +36,7 @@ npm run verify   # 既知の比率で計算エンジンを検算（41 項目）
 - **電力・原料集計** — 総電力（稼働／待機／ビーコン）、公害、必要な原料・資源、レシピ別内訳
 - **レシピ / 機械の個別変更** — 各行の ⚙ から、そのアイテムのレシピや機械、モジュール、ビーコン数を個別に上書き
 - **ここで打ち切る** — 「鉄板は既に量産済み」といった場合に、そのアイテムを原料扱いにして展開を止める
+- **更新履歴** — フッタのバージョン表記から、リリースごとの変更をモーダルで表示（未読は NEW 表示）
 - 設定と目標は localStorage に自動保存されます
 
 ## 計算の考え方
@@ -106,9 +107,18 @@ npm run verify   # 既知の比率で計算エンジンを検算（41 項目）
 
 ## 公開とデプロイ
 
-`main` への push で GitHub Actions が `npm run build` と `npm run verify` を実行し、
+`main` への push で GitHub Actions が `npm run verify` と `npm run build` を実行し、
 両方通った場合のみ GitHub Pages へ配信します（[.github/workflows/pages.yml](.github/workflows/pages.yml)）。
 検算が落ちた変更は公開されません。
+
+バージョンとリリースノートは git のタグと履歴から自動で組み立てます
+（`package.json` の `version` は使いません。詳細は [ADR-0008](docs/adr/0008-release-from-git-history.md)）。
+
+- PR は **squash merge**。**PR タイトルがそのままリリースの採番に使われます**
+- `feat:` → マイナー / `fix:` `perf:` → パッチ / `!` または `BREAKING CHANGE` → メジャー
+- `docs:` `chore:` などだけの変更ではタグを作らず、Pages の更新だけ行います
+- デプロイが成功してからタグと GitHub Release を作ります（壊れたビルドにタグが残りません）
+- 同じ履歴からアプリ内の「更新履歴」も作られ、ビルド時にバンドルへ埋め込まれます
 
 主要な設計判断の経緯は [docs/adr/](docs/adr/) に、ドメイン用語は [CONTEXT.md](CONTEXT.md) にあります。
 
@@ -122,7 +132,8 @@ src/lib/calc.ts        効果倍率・機械台数・生産ツリー・集計
 src/lib/logistics.ts   ベルト / インサータ / 表示フォーマット
 src/components/ui.tsx  Field / Row / Btn / Chip / Card などの共通パーツ
 src/components/        UI（ツリー・設定・サマリー・アイテム選択）
-scripts/verify.ts      計算エンジンの検算スクリプト
+scripts/verify.ts      計算エンジン・リリース採番の検算スクリプト
+scripts/release.ts     git のタグと履歴から採番・更新履歴を組み立てる
 ```
 
 ### スタイルについて
