@@ -4,6 +4,7 @@ import type {
   I18nJson,
   IconJson,
   ItemJson,
+  Lang,
   MachineJson,
   ModuleJson,
   PresetJson,
@@ -28,7 +29,9 @@ export interface Dataset {
   beaconIds: string[];
   beltIds: string[];
   inserterIds: string[];
-  /** 表示名（日本語優先） */
+  /** 読み込んだ言語。切り替えるには読み直す */
+  lang: Lang;
+  /** 表示名（選択中の言語。訳が無ければ data.json の英語名） */
   itemName(id: string): string;
   recipeName(id: string): string;
   machine(id: string): MachineJson | undefined;
@@ -84,7 +87,17 @@ function scoreRecipe(r: RecipeJson, itemId: string): number {
   return s;
 }
 
-export async function loadDataset(base = './data/spa'): Promise<Dataset> {
+/**
+ * 言語ごとに読むアイテム名の辞書。**先頭ほど優先**し、足りない分を後ろで補う。
+ * 英語は data.json に名前が入っているので追加の辞書が要らない。
+ * `ja-extra.json` は Space Age の未訳分を補う当リポジトリ独自のもので、日本語だけの事情。
+ */
+const LOCALE_FILES: Record<Lang, string[]> = {
+  ja: ['ja.json', 'ja-extra.json'],
+  en: [],
+};
+
+export async function loadDataset(lang: Lang = 'ja', base = './data/spa'): Promise<Dataset> {
   const getJson = async <T>(url: string, fallback: T): Promise<T> => {
     try {
       const r = await fetch(url);
@@ -94,16 +107,16 @@ export async function loadDataset(base = './data/spa'): Promise<Dataset> {
     }
   };
 
-  const [data, i18nBase, i18nExtra] = await Promise.all([
+  const [data, ...locales] = await Promise.all([
     fetch(`${base}/data.json`).then((r) => r.json() as Promise<DataJson>),
-    getJson<I18nJson>(`${base}/i18n/ja.json`, {}),
-    getJson<I18nJson>(`${base}/i18n/ja-extra.json`, {}),
+    ...LOCALE_FILES[lang].map((f) => getJson<I18nJson>(`${base}/i18n/${f}`, {})),
   ]);
-  // ja.json を優先し、足りない分を ja-extra.json で補う
-  const i18n: I18nJson = {
-    items: { ...i18nExtra.items, ...i18nBase.items },
-    recipes: { ...i18nExtra.recipes, ...i18nBase.recipes },
-  };
+  // 優先度の低いものから重ねて、先頭のファイルが最後に勝つようにする
+  const i18n: I18nJson = { items: {}, recipes: {} };
+  for (const l of [...locales].reverse()) {
+    Object.assign(i18n.items!, l.items);
+    Object.assign(i18n.recipes!, l.recipes);
+  }
 
   const itemRec: Record<string, ItemJson> = {};
   for (const i of data.items) itemRec[i.id] = i;
@@ -133,12 +146,13 @@ export async function loadDataset(base = './data/spa'): Promise<Dataset> {
     defaultRecipe[itemId] = candidates[0];
   }
 
-  const jaItems = i18n.items ?? {};
-  const jaRecipes = i18n.recipes ?? {};
+  const localeItems = i18n.items ?? {};
+  const localeRecipes = i18n.recipes ?? {};
 
   const pick = (pred: (i: ItemJson) => boolean) => data.items.filter(pred).map((i) => i.id);
 
   return {
+    lang,
     version: data.version,
     items: data.items,
     recipes: data.recipes,
@@ -154,14 +168,14 @@ export async function loadDataset(base = './data/spa'): Promise<Dataset> {
     beaconIds: pick((i) => !!i.beacon),
     beltIds: pick((i) => !!i.belt),
     inserterIds: pick((i) => !!i.inserter),
-    itemName: (id) => jaItems[id] ?? itemRec[id]?.name ?? id,
+    itemName: (id) => localeItems[id] ?? itemRec[id]?.name ?? id,
     recipeName: (id) => {
-      if (jaRecipes[id]) return jaRecipes[id];
-      if (jaItems[id]) return jaItems[id];
-      // 日本語名が無いレシピは主要産出物の名前で代替する
+      if (localeRecipes[id]) return localeRecipes[id];
+      if (localeItems[id]) return localeItems[id];
+      // 訳が無いレシピは主要産出物の名前で代替する
       const r = recipeRec[id];
       const main = r ? Object.keys(r.out)[0] : undefined;
-      if (main && jaItems[main]) return jaItems[main];
+      if (main && localeItems[main]) return localeItems[main];
       return r?.name ?? id;
     },
     machine: (id) => itemRec[id]?.machine,

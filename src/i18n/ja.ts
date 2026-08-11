@@ -26,9 +26,16 @@ export const ja = {
     total: '合計',
     fluid: '流体',
     close: '閉じる',
-    unitMachines: '台',
-    unitPieces: '個',
-    unitBelts: '本',
+    /*
+     * 助数詞。日本語では全部「台」で個数にも依らないが、数える対象ごとに語が変わる言語
+     * （英語の machine / beacon / inserter）と、単複で形が変わる言語があるので、
+     * 対象ごとにキーを分けたうえで個数を渡す。日本語側は個数を使わない。
+     */
+    unitMachines: (_count: number) => '台',
+    unitBeacons: (_count: number) => '台',
+    unitInserters: (_count: number) => '台',
+    unitModules: (_count: number) => '個',
+    unitBelts: (_count: number) => '本',
     rateUnit: RATE_UNIT,
   },
 
@@ -63,6 +70,7 @@ export const ja = {
 
   settings: {
     heading: '設定',
+    langField: '言語 / Language',
     presetField: '機械プリセット',
     presetLabel: (presetId: number) => PRESET[presetId] ?? `プリセット ${presetId}`,
     machineRankField: '機械の優先順位（左が最優先）',
@@ -138,7 +146,7 @@ export const ja = {
     rawCard: '必要な原料・資源',
     kindResource: '採掘/汲み上げ',
     kindRaw: '打ち切り',
-    beltEquivalent: (count: string) => `ベルト ${count}本`,
+    beltEquivalent: (formatted: string, _count: number) => `ベルト ${formatted}本`,
     machinesCard: '必要な機械（合計）',
     builtCount: (count: number) => `建設 ${count}台`,
     noSharing: '共有なし換算',
@@ -153,6 +161,8 @@ export const ja = {
     logisticsCard: '物流（アイテム別）',
     thItem: 'アイテム',
     thProduced: '生産',
+    beltCount: (formatted: string, _count: number) => `${formatted}本`,
+    inserterCount: (formatted: string, _count: number) => `${formatted}台`,
   },
 
   blueprint: {

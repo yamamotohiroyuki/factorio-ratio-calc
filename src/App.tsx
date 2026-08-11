@@ -4,7 +4,7 @@ import { buildTree, indexTotals, summarize } from './lib/calc';
 import type { Dataset } from './lib/dataset';
 import { loadDataset } from './lib/dataset';
 import type { DisplayRate } from './lib/logistics';
-import { useT } from './i18n';
+import { useLang, useT } from './i18n';
 import { ItemPicker } from './components/ItemPicker';
 import { ReleaseNotes } from './components/ReleaseNotes';
 import { SettingsPanel } from './components/SettingsPanel';
@@ -43,6 +43,22 @@ interface Persisted {
   cfg: Omit<Config, 'raw'> & { raw: string[] };
 }
 
+function readPersisted(): Persisted | null {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    return saved ? (JSON.parse(saved) as Persisted) : null;
+  } catch {
+    return null; // 壊れていたら既定値
+  }
+}
+
+/** 保存済みの設定を既定値に重ねる。新しく増えたフィールドはここで既定値が入る */
+function restoreConfig(d: Dataset, p: Persisted | null): Config {
+  const base = defaultConfig(d);
+  if (!p?.cfg) return base;
+  return { ...base, ...p.cfg, raw: new Set(p.cfg.raw ?? []) };
+}
+
 const QUICK_TARGETS = [
   'electronic-circuit',
   'advanced-circuit',
@@ -57,35 +73,31 @@ const QUICK_TARGETS = [
 
 export default function App() {
   const t = useT();
+  const { lang } = useLang();
+  const [persisted] = useState(readPersisted);
   const [d, setD] = useState<Dataset | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [target, setTarget] = useState('electronic-circuit');
-  const [amount, setAmount] = useState(60);
-  const [rate, setRate] = useState<DisplayRate>(60);
+  const [target, setTarget] = useState(persisted?.target ?? 'electronic-circuit');
+  const [amount, setAmount] = useState(persisted?.amount ?? 60);
+  const [rate, setRate] = useState<DisplayRate>(persisted?.rate ?? 60);
   const [cfg, setCfg] = useState<Config | null>(null);
   const [copyState, setCopyState] = useState<'idle' | 'ok' | 'ng'>('idle');
 
+  // アイテム名は data.json 側の辞書から来るので、言語を変えたら読み直す。
+  // そのとき設定は作り直さない（既に cfg があれば触らない）。
   useEffect(() => {
-    loadDataset()
+    let cancelled = false;
+    loadDataset(lang)
       .then((ds) => {
+        if (cancelled) return;
         setD(ds);
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          try {
-            const p = JSON.parse(saved) as Persisted;
-            setTarget(p.target);
-            setAmount(p.amount);
-            setRate(p.rate);
-            setCfg({ ...defaultConfig(ds), ...p.cfg, raw: new Set(p.cfg.raw ?? []) });
-            return;
-          } catch {
-            /* 壊れていたら既定値 */
-          }
-        }
-        setCfg(defaultConfig(ds));
+        setCfg((prev) => prev ?? restoreConfig(ds, persisted));
       })
       .catch((e: unknown) => setErr(String(e)));
-  }, []);
+    return () => {
+      cancelled = true;
+    };
+  }, [lang, persisted]);
 
   useEffect(() => {
     if (!cfg) return;

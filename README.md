@@ -25,7 +25,7 @@ npm run dev      # http://localhost:5180 が開きます
 ```bash
 npm run build    # 型チェック + 本番ビルド（dist/）
 npm run preview  # ビルド結果をローカル配信
-npm run verify   # 計算エンジン・ブループリント・リリース採番を検算（98 項目）
+npm run verify   # 計算エンジン・ブループリント・リリース採番を検算（99 項目）
 ```
 
 ## 機能
@@ -38,6 +38,7 @@ npm run verify   # 計算エンジン・ブループリント・リリース採�
 - **レシピ / 機械の個別変更** — 各行の ⚙ から、そのアイテムのレシピや機械、モジュール、ビーコン数を個別に上書き
 - **ここで打ち切る** — 「鉄板は既に量産済み」といった場合に、そのアイテムを原料扱いにして展開を止める
 - **更新履歴** — フッタのバージョン表記から、リリースごとの変更をモーダルで表示（未読は NEW 表示）
+- **日本語 / English** — 設定パネルから切り替え。UI 文言とアイテム名の両方が切り替わります（初回はブラウザの言語から判定）
 - 設定と目標は localStorage に自動保存されます
 
 ## 計算の考え方
@@ -92,6 +93,8 @@ npm run verify   # 計算エンジン・ブループリント・リリース採�
   - Factorio 2.0.77 + Space Age (elevated-rails, quality) 相当
 - 日本語名: FactorioLab 同梱の `ja.json` を使用。Space Age 追加分で訳が無いものは
   `public/data/spa/i18n/ja-extra.json` に有志訳を追加しています（公式訳と異なる場合があります）。
+- 英語名: `data.json` に含まれるものをそのまま使用しています（追加の辞書は不要）。
+- UI 文言の訳は FactorioLab には無いため、`src/i18n/<lang>.ts` に自前で用意しています。
 - ゲームアイコン（`public/data/spa/icons.webp`）の著作権は Wube Software に帰属します。
 
 ## ライセンス
@@ -129,6 +132,7 @@ npm run verify   # 計算エンジン・ブループリント・リリース採�
 ```
 public/data/spa/       レシピデータ・アイコンスプライト・日本語辞書
 src/index.css          Tailwind の読み込み・カラーテーマ(@theme)・要素の既定スタイル
+src/i18n/              UI 文言の辞書（ja.ts が型の基準）と言語切替
 src/lib/dataset.ts     data.json の読み込み・索引・既定レシピの選択
 src/lib/calc.ts        効果倍率・機械台数・生産ツリー・集計
 src/lib/logistics.ts   ベルト / インサータ / 表示フォーマット

@@ -465,6 +465,12 @@ console.log('\n--- UI 文言の直書き ---');
     .filter((f) => JAPANESE.test(stripComments(fs.readFileSync(f, 'utf8'))))
     .map((f) => path.relative(root, f));
   is('src に日本語の直書きが残っていない（コメントと src/i18n を除く）', offenders.join(', '), '');
+
+  // 辞書のキーの網羅は型が見るが、「キーはあるが訳が日本語のまま」は型では捕まらない
+  const untranslated = ['en.ts'].filter((f) =>
+    JAPANESE.test(stripComments(fs.readFileSync(path.join(I18N_DIR, f), 'utf8'))),
+  );
+  is('日本語以外の辞書に未翻訳が残っていない', untranslated.join(', '), '');
 }
 
 console.log(`\n結果: ${pass} 件成功 / ${fail} 件失敗`);

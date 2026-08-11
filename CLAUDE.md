@@ -16,7 +16,7 @@ npm run preview
 
 - Node は `^20.19.0 || >=22.12.0`（Vite 8 要件）。
 - テストフレームワーク・ESLint・Prettier は未導入。品質ゲートは `npm run build`（strict + noUnusedLocals）と `npm run verify` の2つのみ。
-- `verify.ts` は単一スクリプトで個別ケース実行の仕組み無し。特定ケースだけ見たい時は `npm run verify | grep ...` か、スクリプト末尾に一時ブロック追加。**calc.ts / dataset.ts / logistics.ts / blueprint.ts / release.ts を触ったら必ず `npm run verify`（全 98 件 pass、fail 時 exit 1）**。`src` 配下の表示文言を触った時も同様（末尾に直書き検出がある）。
+- `verify.ts` は単一スクリプトで個別ケース実行の仕組み無し。特定ケースだけ見たい時は `npm run verify | grep ...` か、スクリプト末尾に一時ブロック追加。**calc.ts / dataset.ts / logistics.ts / blueprint.ts / release.ts を触ったら必ず `npm run verify`（全 99 件 pass、fail 時 exit 1）**。`src` 配下の表示文言を触った時も同様（末尾に直書き検出がある）。
 
 ## アーキテクチャ
 
@@ -85,17 +85,23 @@ localStorage キーは `factorio-ratio-calc/v1`。保存形式に後方非互換
 `scripts/verify.ts` は `globalThis.fetch` を `public/` 配下のファイル読み込みに差し替えてブラウザ用コードをそのまま実行する（`{ ok, json() }` だけを実装した最小モック）。
 `loadDataset()` の URL 組み立てや fetch の使い方（`response.text()` を使う等）を変えるとここが壊れる。
 
-### UI 文言 `src/i18n/`（ADR-0005）
+### 多言語対応 `src/i18n/`（ADR-0005）
 
-UI に出る文字列は**すべて `src/i18n/ja.ts` の辞書に置く**。JSX やコンポーネントに直書きしない（コメントは日本語のままでよい）。
+対応言語は日本語・英語（`Lang`、`src/lib/types.ts`）。UI 文言とアイテム名の**2系統**が同時に切り替わる。
+
+- **UI 文言** — `src/i18n/<lang>.ts` の辞書。`ja.ts` が型の基準（`export type Dict = typeof ja`）で、他言語は `const en: Dict = {...}` で受けるため、キーの漏れも補間引数の食い違いもビルドで落ちる。
+- **アイテム名・レシピ名** — `loadDataset(lang)` が `LOCALE_FILES`（`dataset.ts`）に従って `public/data/spa/i18n/` を読む。英語は `data.json` に名前があるので追加ファイル無し。言語を変えると App がデータセットを読み直す。
+
+UI に出る文字列は**すべて辞書に置く**。JSX やコンポーネントに直書きしない（コメントは日本語のままでよい）。
 
 - 辞書はネストしたオブジェクトを直参照する。`const t = useT()` して `t.summary.drain` / `t.settings.beaconDecay(count, pct)` のように使う。補間ありの項目は関数値。
-- `ja.ts` が型の基準（`export type Dict = typeof ja`）。他言語を足す時は `const en: Dict = {...}` と書けば、キーの漏れも補間引数の食い違いもビルドで落ちる。
-- キーは画面パネル単位（`app` / `picker` / `settings` / `tree` / `summary` / `blueprint` / `release`）。複数パネルで使う語だけ `common`（`unitMachines` = 台 など）。
-- `useT()` は `src/i18n/index.tsx` の Context から引く。いまは日本語固定で、言語の選択と保存はこの Provider の中に足す（UI 側は触らない）。
+- キーは画面パネル単位（`app` / `picker` / `settings` / `tree` / `summary` / `blueprint` / `release`）。複数パネルで使う語だけ `common`。
+- **助数詞は個数を受け取る関数**（`t.common.unitMachines(count)`）。日本語は全部「台」だが英語は対象ごとに語が変わり、1 のときだけ単数形になる。複数形の判定は各辞書の中に閉じる。
 - **計算層は表示文字列を持たない。** `Adjusted.notes` は `Note`（判別可能ユニオン）で、文字列化は `TreeView.noteText()` の網羅 switch。`code` を増やすとここと辞書の両方が型で落ちる。
-- 対象外: アイテム名・レシピ名（`ja.json` / `ja-extra.json` が担当）、更新履歴の本文（git のコミット件名）。
-- 直書きが残ると `npm run verify` の末尾が fail する（コメントを除いた `src` 配下を走査。`src/i18n` は対象外）。
+- 対象外: 更新履歴の本文（git のコミット件名がそのまま出る）。
+- 言語の選択は `factorio-ratio-calc/lang`（設定の `v1` とは別キー）。保存が無ければ `navigator.language` から推定し、未対応なら英語。
+- 言語を足す時に触るのは `Lang` / `LOCALE_FILES` / `src/i18n/<lang>.ts` / `DICTS`（`src/i18n/index.tsx`）の4か所。UI コンポーネントは触らない。
+- 直書きが残ると `npm run verify` の末尾が fail する（コメントを除いた `src` 配下を走査。`src/i18n` は対象外）。日本語以外の辞書に日本語が残っていないかも同時に見る。
 
 ### UI 層
 

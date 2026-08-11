@@ -76,7 +76,7 @@ export function SummaryPanel({ d, totals, cfg, rate, target, amount }: Props) {
                 <td className={`${tdNum} text-muted`}>
                   {isFluid(d, r.itemId)
                     ? t.common.fluid
-                    : t.summary.beltEquivalent(fmt(r.rate / beltSpeed))}
+                    : t.summary.beltEquivalent(fmt(r.rate / beltSpeed), r.rate / beltSpeed)}
                 </td>
                 <td className={`${td} text-muted`}>{r.kind}</td>
               </tr>
@@ -102,7 +102,7 @@ export function SummaryPanel({ d, totals, cfg, rate, target, amount }: Props) {
                 </td>
                 <td className={td}>{d.itemName(m.machineId)}</td>
                 <td className={tdNum}>
-                  {fmt(m.count)} <Unit>{t.common.unitMachines}</Unit>
+                  {fmt(m.count)} <Unit>{t.common.unitMachines(m.count)}</Unit>
                 </td>
                 <td className={`${tdNum} text-muted`}>
                   {t.summary.builtCount(builtMachines(m.count))}
@@ -121,7 +121,7 @@ export function SummaryPanel({ d, totals, cfg, rate, target, amount }: Props) {
                   </td>
                   <td className={td}>{d.itemName(m.moduleId)}</td>
                   <td className={tdNum}>
-                    {m.count} <Unit>{t.common.unitPieces}</Unit>
+                    {m.count} <Unit>{t.common.unitModules(m.count)}</Unit>
                   </td>
                   <td className={td} />
                 </tr>
@@ -133,7 +133,7 @@ export function SummaryPanel({ d, totals, cfg, rate, target, amount }: Props) {
                   </td>
                   <td className={td}>{d.itemName(cfg.beaconId)}</td>
                   <td className={tdNum}>
-                    {totals.beacons} <Unit>{t.common.unitMachines}</Unit>
+                    {totals.beacons} <Unit>{t.common.unitBeacons(totals.beacons)}</Unit>
                   </td>
                   <td className={`${tdNum} text-muted`}>{t.summary.noSharing}</td>
                 </tr>
@@ -232,14 +232,10 @@ export function SummaryPanel({ d, totals, cfg, rate, target, amount }: Props) {
                 <td className={td}>{d.itemName(p.itemId)}</td>
                 <td className={tdNum}>{fmt(p.rate * rate)}</td>
                 <td className={tdNum}>
-                  {isFluid(d, p.itemId)
-                    ? '—'
-                    : `${fmt(p.rate / beltSpeed)}${t.common.unitBelts}`}
+                  {isFluid(d, p.itemId) ? '—' : t.summary.beltCount(fmt(p.rate / beltSpeed), p.rate / beltSpeed)}
                 </td>
                 <td className={tdNum}>
-                  {isFluid(d, p.itemId)
-                    ? '—'
-                    : `${fmt(p.rate / insSpeed)}${t.common.unitMachines}`}
+                  {isFluid(d, p.itemId) ? '—' : t.summary.inserterCount(fmt(p.rate / insSpeed), p.rate / insSpeed)}
                 </td>
               </tr>
             ))}
