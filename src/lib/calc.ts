@@ -269,10 +269,15 @@ export type NodeStatus = 'ok' | 'raw' | 'cycle' | 'depth' | 'no-recipe' | 'no-ma
 export interface TreeNode {
   key: string;
   itemId: string;
-  /** このブランチで必要な生産レート (items/s) */
+  /**
+   * このブランチで必要な生産レート (items/s)。
+   * 表示は枝按分せず全体解を出すため、UI はこの値ではなく `indexTotals()` の索引を引く（ADR-0003）。
+   */
   rate: number;
   status: NodeStatus;
   depth: number;
+  /** 同じアイテムがツリー内で既に出現しているか（2回目以降が true） */
+  duplicate: boolean;
   recipeId?: string;
   adjusted?: Adjusted;
   /** 必要機械台数 */
@@ -286,9 +291,21 @@ export interface TreeNode {
 
 export function buildTree(d: Dataset, targetItem: string, targetRate: number, cfg: Config): TreeNode {
   let counter = 0;
+  const seen = new Set<string>();
   const visit = (itemId: string, rate: number, depth: number, path: string[]): TreeNode => {
     const key = `${itemId}#${counter++}`;
-    const base: TreeNode = { key, itemId, rate, status: 'ok', depth, children: [], byproducts: [] };
+    const duplicate = seen.has(itemId);
+    seen.add(itemId);
+    const base: TreeNode = {
+      key,
+      itemId,
+      rate,
+      status: 'ok',
+      depth,
+      duplicate,
+      children: [],
+      byproducts: [],
+    };
 
     if (cfg.raw.has(itemId)) return { ...base, status: 'raw' };
     if (path.includes(itemId)) return { ...base, status: 'cycle' };
@@ -452,5 +469,48 @@ export function summarize(tree: TreeNode): Totals {
     totalBeaconKW,
     totalPollution,
     cycles: [...cycles],
+  };
+}
+
+// ---------------------------------------------------------------------------
+// 全体解の引き当て（ADR-0003）
+// ---------------------------------------------------------------------------
+
+/**
+ * ツリーの行から系全体の値を引くための索引。
+ * 1基の石油精製所が石油ガスと軽油の需要を同時に満たすとき、その台数を枝ごとに按分する
+ * 自然な方法は存在しないため、各行にはそのアイテム / レシピが系全体で必要とする総量を出す。
+ */
+export interface GlobalIndex {
+  /** その行のアイテムが系全体で必要とする総レート (items/s) */
+  rateOf(node: TreeNode): number;
+  /** その行のレシピが系全体で必要とする総台数。台数を持たない行は undefined */
+  machinesOf(node: TreeNode): number | undefined;
+  /** その行のレシピが系全体で産む副産物 (items/s) */
+  byproductsOf(node: TreeNode): { itemId: string; rate: number }[];
+}
+
+export function indexTotals(totals: Totals): GlobalIndex {
+  const produced = new Map(totals.produced.map((p) => [p.itemId, p.rate]));
+  const raw = new Map(totals.raw.map((r) => [r.itemId, r.rate]));
+  const perRecipe = new Map(totals.perRecipe.map((t) => [t.recipeId, t]));
+
+  return {
+    rateOf(node) {
+      // 打ち切った行は系の中で生産されないので、外部から供給する総量（raw 側）を引く
+      const totalOf = node.status === 'ok' ? produced : raw;
+      return totalOf.get(node.itemId) ?? node.rate;
+    },
+    machinesOf(node) {
+      return node.recipeId ? perRecipe.get(node.recipeId)?.machines : undefined;
+    },
+    byproductsOf(node) {
+      const adj = node.adjusted;
+      const total = node.recipeId ? perRecipe.get(node.recipeId) : undefined;
+      if (!adj || !total) return [];
+      return Object.entries(adj.out)
+        .filter(([id]) => id !== node.itemId)
+        .map(([itemId, amount]) => ({ itemId, rate: total.crafts * amount }));
+    },
   };
 }

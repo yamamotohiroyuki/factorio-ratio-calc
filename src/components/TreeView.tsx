@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { Config, NodeStatus, TreeNode } from '../lib/calc';
+import type { Config, GlobalIndex, NodeStatus, TreeNode } from '../lib/calc';
 import type { Dataset } from '../lib/dataset';
 import type { DisplayRate } from '../lib/logistics';
 import {
@@ -16,6 +16,8 @@ import { Btn, Row, Sub, Unit, cx } from './ui';
 interface Props {
   d: Dataset;
   node: TreeNode;
+  /** 行の数値はすべてこの索引から引く（ADR-0003） */
+  index: GlobalIndex;
   cfg: Config;
   set: (patch: Partial<Config>) => void;
   rate: DisplayRate;
@@ -39,10 +41,13 @@ export function TreeView(props: Props) {
   );
 }
 
-function Row_({ d, node, cfg, set, rate }: Props) {
-  const [open, setOpen] = useState(node.depth < 3);
+function Row_({ d, node, index, cfg, set, rate }: Props) {
+  // 既出の行は同じ数字が並ぶだけなので初期状態では畳む（手動では開ける）
+  const [open, setOpen] = useState(!node.duplicate && node.depth < 3);
   const [editing, setEditing] = useState(false);
-  const displayRate = node.rate * rate;
+  const machines = index.machinesOf(node);
+  const byproducts = index.byproductsOf(node);
+  const displayRate = index.rateOf(node) * rate;
   const fluid = isFluid(d, node.itemId);
 
   const belts = fluid ? null : displayRate / (beltThroughput(d, cfg.beltId) * rate);
@@ -87,18 +92,28 @@ function Row_({ d, node, cfg, set, rate }: Props) {
           {d.itemName(node.itemId)}
         </span>
 
+        {/* 打ち切りの行は既に打ち切り理由を出しているので、そこへは重ねない */}
+        {node.duplicate && node.status === 'ok' && (
+          <span
+            className="flex-none rounded-[10px] border border-line px-1.5 py-px text-[10px] text-muted"
+            title="このアイテムはツリー内で既に出ています。数字は系全体の総量なので初回の行と同じです。"
+          >
+            既出
+          </span>
+        )}
+
         <span className="min-w-[92px] text-right font-bold text-info tabular-nums">
           {fmt(displayRate)}
           <Unit>{RATE_LABEL[rate]}</Unit>
         </span>
 
-        {adj?.machineId && node.machines != null ? (
+        {adj?.machineId && machines != null ? (
           <span
             className="inline-flex min-w-[110px] items-center gap-1 tabular-nums"
             title={d.recipeName(node.recipeId!)}
           >
             <Icon d={d} item={adj.machineId} size={22} />
-            <b className="text-ok">{fmt(node.machines)}</b>
+            <b className="text-ok">{fmt(machines)}</b>
             <Sub>台</Sub>
           </span>
         ) : (
@@ -138,13 +153,13 @@ function Row_({ d, node, cfg, set, rate }: Props) {
         </button>
       </div>
 
-      {adj && node.byproducts.length > 0 && (
+      {adj && byproducts.length > 0 && (
         <div
           className="flex flex-wrap items-center gap-2 pb-1 text-[11px] text-muted"
           style={{ paddingLeft: indent + 48 }}
         >
           副産物:
-          {node.byproducts.map((b) => (
+          {byproducts.map((b) => (
             <span key={b.itemId} className="inline-flex items-center gap-[3px]">
               <Icon d={d} item={b.itemId} size={16} />
               {d.itemName(b.itemId)} {fmt(b.rate * rate)}
@@ -239,9 +254,9 @@ function Row_({ d, node, cfg, set, rate }: Props) {
                   {RATE_LABEL[rate]}
                 </span>
                 <span>
-                  電力 {fmtPower((node.machines ?? 0) * adj.usageKW)}
+                  電力 {fmtPower((machines ?? 0) * adj.usageKW)}
                   {adj.beaconKW > 0 &&
-                    ` + ビーコン ${fmtPower(Math.ceil(node.machines ?? 0) * adj.beaconKW)}`}
+                    ` + ビーコン ${fmtPower(Math.ceil(machines ?? 0) * adj.beaconKW)}`}
                 </span>
               </Row>
             </>
@@ -278,7 +293,7 @@ function Row_({ d, node, cfg, set, rate }: Props) {
       )}
 
       {open &&
-        node.children.map((c) => <Row_ key={c.key} {...{ d, cfg, set, rate }} node={c} />)}
+        node.children.map((c) => <Row_ key={c.key} {...{ d, index, cfg, set, rate }} node={c} />)}
     </div>
   );
 }

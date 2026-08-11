@@ -17,8 +17,9 @@ const root = path.resolve(import.meta.dirname, '..');
 };
 
 const { loadDataset } = await import('../src/lib/dataset.ts');
-const { adjustRecipe, buildTree, summarize } = await import('../src/lib/calc.ts');
+const { adjustRecipe, buildTree, indexTotals, summarize } = await import('../src/lib/calc.ts');
 type Config = import('../src/lib/calc.ts').Config;
+type TreeNode = import('../src/lib/calc.ts').TreeNode;
 
 const d = await loadDataset();
 
@@ -172,6 +173,48 @@ console.log('\n--- ツリー・集計 ---');
   const cfg: Config = { ...baseCfg, itemRecipe: { 'uranium-235': 'kovarex-enrichment-process' } };
   const t = summarize(buildTree(d, 'uranium-235', 0.1, cfg));
   is('コバレックスでも打ち切られる', t.cycles.includes('uranium-235'), true);
+}
+
+console.log('\n--- 全体解の索引（ADR-0003）---');
+{
+  const flatten = (n: TreeNode): TreeNode[] => [n, ...n.children.flatMap(flatten)];
+
+  // 既出フラグは同じアイテムの初回出現だけ false
+  const nodes = flatten(buildTree(d, 'utility-science-pack', 1, baseCfg)).filter(
+    (n) => n.itemId === 'iron-plate',
+  );
+  is('鉄板は 10 箇所に出る', nodes.length, 10);
+  is('  既出でないのは初回だけ', nodes.filter((n) => !n.duplicate).length, 1);
+  is('  初回は先頭の出現', nodes[0].duplicate, false);
+
+  // 枝ごとに違う台数を持つ行でも、索引は系全体の総台数を返す
+  const tree = buildTree(d, 'processing-unit', 1, baseCfg);
+  const t = summarize(tree);
+  const ix = indexTotals(t);
+  const cables = flatten(tree).filter((n) => n.itemId === 'copper-cable');
+  const cableTotal = t.perRecipe.find((x) => x.recipeId === 'copper-cable')!.machines;
+  is('銅線は 3 箇所に出る', cables.length, 3);
+  is('  枝ごとの台数は異なる', new Set(cables.map((n) => n.machines)).size, 3);
+  is('  索引はどの行でも同じ台数', new Set(cables.map((n) => ix.machinesOf(n))).size, 1);
+  eq('  その値はレシピ別内訳と一致', ix.machinesOf(cables[0])!, cableTotal);
+
+  // ルートは目標レートのまま（下流で再登場しても循環として打ち切られる）
+  const root = buildTree(d, 'electronic-circuit', 1, baseCfg);
+  eq('ルートの全体レートは目標レート', indexTotals(summarize(root)).rateOf(root), 1);
+
+  // 打ち切った行は生産側ではなく原料側の総量を引く
+  const cutCfg: Config = { ...baseCfg, raw: new Set(['iron-plate']) };
+  const cutTree = buildTree(d, 'utility-science-pack', 1, cutCfg);
+  const cutTotals = summarize(cutTree);
+  const cutIx = indexTotals(cutTotals);
+  const cuts = flatten(cutTree).filter((n) => n.itemId === 'iron-plate');
+  is('原料固定した鉄板はすべて打ち切り', new Set(cuts.map((n) => n.status)).size === 1 && cuts[0].status, 'raw');
+  is('  索引はどの行でも同じレート', new Set(cuts.map((n) => cutIx.rateOf(n))).size, 1);
+  eq(
+    '  その値は原料の総量と一致',
+    cutIx.rateOf(cuts[0]),
+    cutTotals.raw.find((r) => r.itemId === 'iron-plate')!.rate,
+  );
 }
 
 console.log('\n--- ブループリント ---');
