@@ -4,3 +4,4 @@ tsconfig.tsbuildinfo
 shots
 *.log
 .DS_Store
+.playwright-mcp
