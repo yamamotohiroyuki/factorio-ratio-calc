@@ -174,6 +174,151 @@ console.log('\n--- ツリー・集計 ---');
   is('コバレックスでも打ち切られる', t.cycles.includes('uranium-235'), true);
 }
 
+console.log('\n--- ブループリント ---');
+{
+  const { buildBlueprintJson, encodeBlueprintString, encodeVersion, planBlueprint } = await import(
+    '../src/lib/blueprint.ts'
+  );
+  type BlueprintJson = import('../src/lib/blueprint.ts').BlueprintJson;
+
+  /** 生成した文字列をゲームと同じ手順で読み戻す */
+  async function decode(s: string): Promise<BlueprintJson> {
+    is('  先頭は形式バージョン 0', s[0], '0');
+    const bytes = Uint8Array.from(Buffer.from(s.slice(1), 'base64'));
+    const inflated = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate'));
+    return JSON.parse(await new Response(inflated).text()) as BlueprintJson;
+  }
+
+  is('バージョン整数 (2.0.77)', encodeVersion('2.0.77'), 2 * 2 ** 48 + 77 * 2 ** 16);
+
+  {
+    // 電子回路 10/s。モジュール4個 + ビーコン8台つき
+    const cfg: Config = {
+      ...baseCfg,
+      moduleId: 'productivity-module-3',
+      moduleCount: -1,
+      beaconCount: 8,
+    };
+    const totals = summarize(buildTree(d, 'electronic-circuit', 10, cfg));
+    const plan = planBlueprint(d, totals);
+    const byRecipe = new Map(totals.perRecipe.map((x) => [x.recipeId, x]));
+    const expected = new Map(
+      [...byRecipe.values()]
+        .filter((t) => !['iron-ore-mining', 'copper-ore-mining'].includes(t.recipeId))
+        .map((t) => [t.recipeId, Math.ceil(t.machines - 1e-9)]),
+    );
+    const expectedCount = [...expected.values()].reduce((a, b) => a + b, 0);
+
+    is('採掘レシピは BP から除外', plan.groups.some((g) => g.recipeId.endsWith('-mining')), false);
+    eq(
+      '除外した採掘機の台数',
+      plan.excludedMachines,
+      Math.ceil(byRecipe.get('iron-ore-mining')!.machines - 1e-9) +
+        Math.ceil(byRecipe.get('copper-ore-mining')!.machines - 1e-9),
+    );
+    eq('BP のエンティティ数 = 建設台数の合計', plan.entityCount, expectedCount);
+    eq('含めないビーコン台数', plan.beacons, totals.beacons);
+
+    const bp = await decode(
+      await encodeBlueprintString(buildBlueprintJson(d, plan, '電子回路 10/秒', 'electronic-circuit')),
+    );
+    const ents = bp.blueprint.entities;
+    is('  デコードしたエンティティ数', ents.length, expectedCount);
+    is('  ラベル', bp.blueprint.label, '電子回路 10/秒');
+    is('  アイコン', bp.blueprint.icons[0].signal.name, 'electronic-circuit');
+    is('  entity_number は 1 始まりの連番', ents.every((e, i) => e.entity_number === i + 1), true);
+
+    // レシピを持てない機械（炉など）は同じ機械が複数レシピに現れるので機械ごとの合計で数える
+    const recipeless = new Map<string, number>();
+    for (const [recipeId, count] of expected) {
+      const machineId = byRecipe.get(recipeId)!.machineId!;
+      const withRecipe = ents.filter((e) => e.recipe === recipeId);
+      if (withRecipe.length > 0) {
+        is(`  ${recipeId}: ${machineId} の台数`, withRecipe.length, count);
+        continue;
+      }
+      recipeless.set(machineId, (recipeless.get(machineId) ?? 0) + count);
+    }
+    for (const [machineId, count] of recipeless)
+      is(
+        `  ${machineId}（レシピ設定なし）の台数`,
+        ents.filter((e) => e.name === machineId).length,
+        count,
+      );
+
+    // 電気炉はレシピを設定しない / 組立機は必ず設定する
+    is(
+      '  電気炉に recipe を付けない',
+      ents.filter((e) => e.name === 'electric-furnace').every((e) => e.recipe === undefined),
+      true,
+    );
+    is(
+      '  組立機3 に recipe を付ける',
+      ents.filter((e) => e.name === 'assembling-machine-3').every((e) => e.recipe !== undefined),
+      true,
+    );
+
+    // モジュール要求はスロット数ぶんの stack を 0 始まりで並べる
+    const withModule = ents.find((e) => e.name === 'assembling-machine-3')!;
+    is('  モジュールID', withModule.items?.[0].id.name, 'productivity-module-3');
+    is('  モジュール個数 = 組立機3 のスロット数', withModule.items?.[0].items.in_inventory.length, 4);
+    is(
+      '  stack は 0 始まりの連番',
+      withModule.items![0].items.in_inventory.every((p, i) => p.stack === i && p.count === 1),
+      true,
+    );
+
+    // 3×3 の機械は中心が .5、横は密着なので 3 タイル刻み
+    const furnaces = ents.filter((e) => e.name === 'electric-furnace');
+    eq('  1台目の中心 x (3×3)', furnaces[0].position.x, 1.5);
+    eq('  2台目の中心 x (3×3)', furnaces[1].position.x, 4.5);
+    is(
+      '  同じ位置の機械が無い',
+      new Set(ents.map((e) => `${e.position.x},${e.position.y}`)).size,
+      ents.length,
+    );
+  }
+
+  {
+    // 11台以上は 10台で折り返す。3×3 なので 1行の高さは 3
+    const cfg: Config = { ...baseCfg, raw: new Set(['iron-plate', 'copper-cable']) };
+    const plan = planBlueprint(d, summarize(buildTree(d, 'electronic-circuit', 30, cfg)));
+    const bp = buildBlueprintJson(d, plan, '電子回路 30/秒', 'electronic-circuit');
+    const ents = bp.blueprint.entities;
+    is('12台は 1行10台 + 1行2台', ents.length, 12);
+    is('  1行目の台数', ents.filter((e) => e.position.y === 1.5).length, 10);
+    is('  2行目の台数', ents.filter((e) => e.position.y === 4.5).length, 2);
+    eq('  1行目の右端 x', Math.max(...ents.map((e) => e.position.x)), 9 * 3 + 1.5);
+    is('  折り返し後は左端に戻る', ents[10].position.x, 1.5);
+  }
+
+  {
+    // レシピの区切りに 1 タイル空ける（3×3 が1台ずつなら y は 1.5 と 5.5）
+    const cfg: Config = { ...baseCfg, raw: new Set(['iron-plate', 'copper-plate']) };
+    const plan = planBlueprint(d, summarize(buildTree(d, 'electronic-circuit', 1, cfg)));
+    const ents = buildBlueprintJson(d, plan, '電子回路 1/秒', 'electronic-circuit').blueprint
+      .entities;
+    is('レシピ2種で2台', ents.length, 2);
+    is('  レシピ行間に1タイル空く', ents[1].position.y - ents[0].position.y, 4);
+  }
+
+  {
+    // 目標が流体のときはアイコンに type: fluid が付く
+    const totals = summarize(buildTree(d, 'petroleum-gas', 10, baseCfg));
+    const plan = planBlueprint(d, totals);
+    const bp = await decode(
+      await encodeBlueprintString(buildBlueprintJson(d, plan, '石油ガス', 'petroleum-gas')),
+    );
+    is('流体アイコンの type', bp.blueprint.icons[0].signal.type, 'fluid');
+    is(
+      '石油精製所に recipe を付ける',
+      bp.blueprint.entities.find((e) => e.name === 'oil-refinery')?.recipe,
+      'advanced-oil-processing',
+    );
+    is('原油の汲み上げは除外', plan.groups.some((g) => g.recipeId === 'crude-oil'), false);
+  }
+}
+
 console.log('\n--- 物流 ---');
 {
   const { beltThroughput, inserterThroughput } = await import('../src/lib/logistics.ts');
