@@ -88,7 +88,7 @@ export const ja = {
     miningBonus: '採掘生産性',
     recipeProductivity: 'レシピ生産性',
     recipeProductivityHint:
-      'レシピ生産性は「生産性が許可されたレシピ」に一律で加算する簡易値です。',
+      'レシピ生産性は「生産性が許可されたレシピ」に一律で加算する既定値です。レシピごとの値は各行の ⚙ から変えられます。',
     logisticsField: '物流',
     beltOption: (beltName: string, throughput: number) => `${beltName}（${throughput}/秒）`,
     handSize: '手の容量',
@@ -127,6 +127,8 @@ export const ja = {
     module: 'モジュール',
     useGlobal: '共通設定に従う',
     beacon: 'ビーコン',
+    recipeProductivity: 'このレシピの生産性',
+    recipeProductivityHint: '空欄なら共通設定に従う',
     effects: (speed: string, productivity: string, consumption: string) =>
       `速度 ×${speed} / 生産性 ×${productivity} / 電力 ×${consumption}`,
     perMachine: (rate: string) => `1台 = ${rate}`,

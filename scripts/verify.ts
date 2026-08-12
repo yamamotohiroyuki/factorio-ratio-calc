@@ -93,6 +93,27 @@ eq(
   1.0,
 );
 
+console.log('\n--- レシピ生産性（グローバルと個別）---');
+{
+  const cfg: Config = {
+    ...baseCfg,
+    recipeProductivity: 10,
+    perRecipe: { 'iron-plate': { recipeProductivity: 50 } },
+  };
+  // 個別値はグローバルへの加算ではなく置換
+  eq('個別指定のレシピ', adjustRecipe(d, 'iron-plate', cfg).effects.productivity, 1.5);
+  eq('未指定のレシピはグローバル', adjustRecipe(d, 'electronic-circuit', cfg).effects.productivity, 1.1);
+  const banned: Config = {
+    ...baseCfg,
+    perRecipe: { 'steam-condensation': { recipeProductivity: 50 } },
+  };
+  eq(
+    '生産性禁止レシピでは個別値も効かない',
+    adjustRecipe(d, 'steam-condensation', banned).effects.productivity,
+    1,
+  );
+}
+
 console.log('\n--- モジュール / ビーコン ---');
 {
   const cfg: Config = { ...baseCfg, moduleId: 'speed-module-3', moduleCount: -1 };

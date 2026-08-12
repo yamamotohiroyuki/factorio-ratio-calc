@@ -84,7 +84,7 @@ export const en: Dict = {
     miningBonus: 'Mining productivity',
     recipeProductivity: 'Recipe productivity',
     recipeProductivityHint:
-      'Recipe productivity is a flat bonus applied to every recipe that allows productivity.',
+      'Recipe productivity is the default bonus applied to every recipe that allows productivity. Override it per recipe from the ⚙ on each row.',
     logisticsField: 'Logistics',
     beltOption: (beltName: string, throughput: number) => `${beltName} (${throughput}/s)`,
     handSize: 'Hand size',
@@ -123,6 +123,8 @@ export const en: Dict = {
     module: 'Module',
     useGlobal: 'Use global setting',
     beacon: 'Beacons',
+    recipeProductivity: 'Productivity for this recipe',
+    recipeProductivityHint: 'Leave empty to use the global setting',
     effects: (speed: string, productivity: string, consumption: string) =>
       `Speed ×${speed} / Productivity ×${productivity} / Power ×${consumption}`,
     perMachine: (rate: string) => `1 machine = ${rate}`,

@@ -8,6 +8,8 @@ export interface RecipeOverride {
   moduleCount?: number;
   beaconCount?: number;
   beaconModuleId?: string | null;
+  /** このレシピの生産性研究ボーナス(%)。undefined = グローバル設定に従う */
+  recipeProductivity?: number;
 }
 
 export interface Config {
@@ -122,6 +124,18 @@ function allowed(recipe: RecipeJson, machine: MachineJson | undefined, key: Effe
   return true;
 }
 
+/**
+ * レシピ生産性研究のボーナスが乗るレシピか。
+ * 採掘レシピは採掘生産性ボーナスが担当するため対象外。UI の入力欄の出し分けにも使う。
+ */
+export function recipeProductivityApplies(
+  recipe: RecipeJson,
+  machine: MachineJson | undefined,
+): boolean {
+  if ((recipe.flags ?? []).includes('mining')) return false;
+  return allowed(recipe, machine, 'productivity');
+}
+
 /** モジュールの「主目的」の効果が禁止されている場合は装着しない */
 function moduleIsUseful(
   d: Dataset,
@@ -143,13 +157,17 @@ export function adjustRecipe(d: Dataset, recipeId: string, cfg: Config): Adjuste
   const notes: Note[] = [];
   const machineId = chooseMachine(d, recipe, cfg);
   const machine = machineId ? d.machine(machineId) : undefined;
+  const ov = cfg.perRecipe[recipeId] ?? {};
 
   const eff: Effects = { speed: 1, productivity: 1, consumption: 1, pollution: 1 };
   const flags = new Set(recipe.flags ?? []);
 
+  const recipeProd =
+    ov.recipeProductivity !== undefined ? ov.recipeProductivity : cfg.recipeProductivity;
+
   if (flags.has('mining')) eff.productivity += cfg.miningBonus / 100;
-  if (!flags.has('mining') && cfg.recipeProductivity && allowed(recipe, machine, 'productivity'))
-    eff.productivity += cfg.recipeProductivity / 100;
+  if (recipeProd && recipeProductivityApplies(recipe, machine))
+    eff.productivity += recipeProd / 100;
 
   if (machine?.baseEffect) {
     for (const [k, v] of Object.entries(machine.baseEffect)) {
@@ -160,7 +178,6 @@ export function adjustRecipe(d: Dataset, recipeId: string, cfg: Config): Adjuste
   }
 
   // --- 機械スロットのモジュール ---
-  const ov = cfg.perRecipe[recipeId] ?? {};
   const slots = machine?.modules ?? 0;
   let moduleId = ov.moduleId !== undefined ? ov.moduleId : cfg.moduleId;
   let moduleCount = ov.moduleCount !== undefined ? ov.moduleCount : cfg.moduleCount;
