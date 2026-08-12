@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Config, GlobalIndex, Note, NodeStatus, TreeNode } from '../lib/calc';
+import { recipeProductivityApplies } from '../lib/calc';
 import type { Dataset } from '../lib/dataset';
 import type { DisplayRate } from '../lib/logistics';
 import { beltThroughput, fmt, fmtPower, inserterThroughput, isFluid } from '../lib/logistics';
@@ -239,6 +240,30 @@ function Row_({ d, node, index, cfg, set, rate }: Props) {
                   }
                 />
               </Row>
+
+              {/* 生産性研究はレシピ固有なので、空欄でグローバル値へ戻せるようにする */}
+              {recipeProductivityApplies(adj.recipe, adj.machine) && (
+                <Row>
+                  <Sub>{t.tree.recipeProductivity}</Sub>
+                  <input
+                    type="number"
+                    min={0}
+                    step={10}
+                    placeholder={String(cfg.recipeProductivity)}
+                    value={cfg.perRecipe[node.recipeId!]?.recipeProductivity ?? ''}
+                    onChange={(e) =>
+                      patchRecipe({
+                        recipeProductivity:
+                          e.target.value === ''
+                            ? undefined
+                            : Math.max(0, Number(e.target.value)),
+                      })
+                    }
+                  />
+                  <Unit>%</Unit>
+                  <Sub>{t.tree.recipeProductivityHint}</Sub>
+                </Row>
+              )}
 
               <Row className="gap-4 text-[11px] text-muted">
                 <span>

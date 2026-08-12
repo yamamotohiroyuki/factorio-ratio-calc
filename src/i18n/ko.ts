@@ -81,7 +81,7 @@ export const ko: Dict = {
     miningBonus: '채굴 생산성',
     recipeProductivity: '레시피 생산성',
     recipeProductivityHint:
-      '레시피 생산성은 생산성이 허용된 모든 레시피에 일괄로 더하는 간이 값입니다.',
+      '레시피 생산성은 생산성이 허용된 모든 레시피에 일괄로 더하는 기본값입니다. 레시피별 값은 각 행의 ⚙ 에서 바꿀 수 있습니다.',
     logisticsField: '물류',
     beltOption: (beltName: string, throughput: number) => `${beltName} (${throughput}/초)`,
     handSize: '집게 용량',
@@ -120,6 +120,8 @@ export const ko: Dict = {
     module: '모듈',
     useGlobal: '공통 설정 따르기',
     beacon: '비콘',
+    recipeProductivity: '이 레시피의 생산성',
+    recipeProductivityHint: '비워 두면 공통 설정을 따릅니다',
     effects: (speed: string, productivity: string, consumption: string) =>
       `속도 ×${speed} / 생산성 ×${productivity} / 전력 ×${consumption}`,
     perMachine: (rate: string) => `1대 = ${rate}`,

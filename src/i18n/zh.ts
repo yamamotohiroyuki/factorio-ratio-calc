@@ -81,7 +81,8 @@ export const zh: Dict = {
     researchField: '研究加成',
     miningBonus: '采矿生产力',
     recipeProductivity: '配方生产力',
-    recipeProductivityHint: '配方生产力是对所有允许生产力的配方一律相加的简化值。',
+    recipeProductivityHint:
+      '配方生产力是对所有允许生产力的配方一律相加的默认值。各配方的数值可在每行的 ⚙ 中单独修改。',
     logisticsField: '物流',
     beltOption: (beltName: string, throughput: number) => `${beltName}（${throughput}/秒）`,
     handSize: '机械臂手爪容量',
@@ -119,6 +120,8 @@ export const zh: Dict = {
     module: '模块',
     useGlobal: '按通用设置',
     beacon: '效能灯',
+    recipeProductivity: '该配方的生产力',
+    recipeProductivityHint: '留空则按通用设置',
     effects: (speed: string, productivity: string, consumption: string) =>
       `速度 ×${speed} / 生产力 ×${productivity} / 电力 ×${consumption}`,
     perMachine: (rate: string) => `1 台 = ${rate}`,

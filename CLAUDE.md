@@ -16,7 +16,7 @@ npm run preview
 
 - Node は `^20.19.0 || >=22.12.0`（Vite 8 要件）。
 - テストフレームワーク・ESLint・Prettier は未導入。品質ゲートは `npm run build`（strict + noUnusedLocals）と `npm run verify` の2つのみ。
-- `verify.ts` は単一スクリプトで個別ケース実行の仕組み無し。特定ケースだけ見たい時は `npm run verify | grep ...` か、スクリプト末尾に一時ブロック追加。**calc.ts / dataset.ts / logistics.ts / blueprint.ts / release.ts を触ったら必ず `npm run verify`（全 107 件 pass、fail 時 exit 1）**。`src` 配下の表示文言を触った時も同様（末尾に直書き検出がある）。
+- `verify.ts` は単一スクリプトで個別ケース実行の仕組み無し。特定ケースだけ見たい時は `npm run verify | grep ...` か、スクリプト末尾に一時ブロック追加。**calc.ts / dataset.ts / logistics.ts / blueprint.ts / release.ts を触ったら必ず `npm run verify`（全 110 件 pass、fail 時 exit 1）**。`src` 配下の表示文言を触った時も同様（末尾に直書き検出がある）。
 
 ## アーキテクチャ
 
@@ -71,6 +71,7 @@ npm run preview
 
 上書きの優先順位は `cfg.perRecipe[recipeId]` > グローバル `cfg`。
 **`moduleId` / `beaconModuleId` は3値**: `undefined` = グローバル設定に従う、`null` = 明示的にモジュール無し、文字列 = そのID。`??` で潰さず `!== undefined` で判定する（既存コード参照）。
+`recipeProductivity` も `undefined` = グローバルに従う扱いで、同じく `!== undefined` で判定する（0% の明示指定と区別するため）。
 
 `Config` にフィールドを追加する時は3か所を揃える:
 
@@ -126,4 +127,4 @@ Tailwind CSS v4 を `@tailwindcss/vite` で読み込む（設定ファイル無�
 - ツリーの各行は枝按分せず系全体の総量を出すため、子の合計は親と一致しない（ADR-0003）。
 - ビーコンは共有を考慮しない上限値（機械ごとに専用ビーコン）で表示。
 - Quality モジュールの品質計算は未対応（`quality` 効果は明示的にスキップしている）。
-- `recipeProductivity` は生産性が許可された全レシピへの一律加算（アイテム別の生産性研究指定は無し）。
+- `recipeProductivity` は生産性が許可された全レシピへの一律加算。レシピ固有の研究は `perRecipe[recipeId].recipeProductivity` で上書きするが、どのレシピに研究があるかを判別する仕組みは無い（`data.json` の技術レシピは効果の対象を持たない）。
